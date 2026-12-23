@@ -1,0 +1,836 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "IBM Plex Sans Arabic", "Inter", system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans Arabic", "Inter", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", monospace;
+
+  --color-brand-950: #0E3D42;
+  --color-brand-900: #135A60;
+  --color-brand-800: #28658A;
+  --color-brand-700: #128484;
+  --color-brand-600: #159B9B;
+  --color-brand-500: #159B9B;
+  --color-brand-400: #38B2B2;
+  --color-brand-100: #DDF6F5;
+  --color-brand-50: #F5F9FA;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-size: 16px;
+    font-weight: 400;
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  html[dir="ltr"] {
+    font-family: "Inter", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  }
+
+  html.font-scale-sm {
+    font-size: 92%;
+  }
+
+  html.font-scale-lg {
+    font-size: 108%;
+  }
+
+  body {
+    overflow-x: clip;
+    min-height: 100dvh;
+    background-color: #F5F9FA;
+    color: #243B53;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .dark body {
+    background-color: #0B171B;
+    color: #E6F1F3;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    font-weight: 500;
+    text-wrap: balance;
+    letter-spacing: -0.01em;
+  }
+
+  h1 {
+    font-size: clamp(21px, 2.2vw, 25px);
+    line-height: 1.3;
+    font-weight: 500;
+  }
+
+  h2 {
+    font-size: clamp(16.5px, 1.5vw, 18px);
+    line-height: 1.35;
+    font-weight: 500;
+  }
+
+  h3 {
+    font-size: clamp(15px, 1.25vw, 16px);
+    line-height: 1.4;
+    font-weight: 500;
+  }
+
+  strong, b {
+    font-weight: 500;
+  }
+
+  button {
+    font-weight: 500;
+  }
+
+  svg.lucide {
+    width: 14px !important;
+    height: 14px !important;
+    min-width: 14px;
+    min-height: 14px;
+    stroke-width: 1.35px !important;
+    fill: none !important;
+    flex-shrink: 0;
+  }
+
+  svg.lucide.icon-nav {
+    width: 15px !important;
+    height: 15px !important;
+    min-width: 15px;
+    min-height: 15px;
+  }
+
+  svg.lucide.icon-toggle {
+    width: 11px !important;
+    height: 11px !important;
+    min-width: 11px;
+    min-height: 11px;
+  }
+
+  html[dir="ltr"] h1,
+  html[dir="ltr"] h2,
+  html[dir="ltr"] h3,
+  html[dir="ltr"] h4,
+  html[dir="ltr"] .font-display {
+    font-family: "Inter", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  }
+
+  .num-tabular {
+    font-variant-numeric: tabular-nums;
+    font-family: var(--font-sans);
+    font-weight: 400;
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
+  .kpi-number {
+    font-variant-numeric: tabular-nums;
+    font-family: var(--font-sans);
+    font-size: clamp(19px, 5.4vw, 29px);
+    line-height: 1.2;
+    font-weight: 500;
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
+  .num-secondary {
+    font-variant-numeric: tabular-nums;
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.35;
+    font-weight: 400;
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
+  /* Smooth subtle focus rings */
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 2px solid #0E8490;
+    outline-offset: 2px;
+  }
+}
+
+/* Global light-weight harmony — keeps all pages calm and refined without faux-bold */
+@layer utilities {
+  .font-light {
+    font-weight: 300;
+  }
+  .font-normal {
+    font-weight: 400;
+  }
+  .font-medium {
+    font-weight: 400;
+  }
+  .font-semibold {
+    font-weight: 400;
+  }
+  .font-bold {
+    font-weight: 500;
+  }
+  .font-extrabold {
+    font-weight: 500;
+  }
+  .font-black {
+    font-weight: 500;
+  }
+  .text-xs {
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .text-sm {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+}
+
+/* Custom utility classes for the Aqua-Teal Mizaniyati design */
+.bg-aqua-canvas {
+  background: linear-gradient(180deg, #E8FAFC 0%, #F4FCFD 45%, #E4F8FA 100%);
+}
+.dark .bg-aqua-canvas {
+  background: linear-gradient(180deg, #071920 0%, #0A222B 55%, #071B22 100%);
+}
+
+.bg-brand-hero {
+  background: linear-gradient(145deg, #0B6B7C 0%, #0D7E8B 55%, #0FA3A8 100%);
+}
+
+.bg-teal-active {
+  background: linear-gradient(135deg, #0D8C96 0%, #10B4AC 100%);
+}
+
+.bg-salary-card {
+  background: linear-gradient(135deg, #0B6B7C 0%, #0FA3A8 100%);
+}
+
+.mockup-card {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid #C5E8EE;
+  box-shadow: 0 6px 20px -10px rgba(11, 107, 124, 0.18);
+  backdrop-filter: blur(8px);
+}
+.dark .mockup-card {
+  background: rgba(12, 35, 44, 0.9);
+  border: 1px solid #1E4A59;
+  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.45);
+}
+
+/* Safe area bottom padding */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* Crisp custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(13, 43, 84, 0.22);
+  border-radius: 999px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+}
+
+/* Reduce motion compliance */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Crystal-clear Arabic RTL Print / Export to PDF styles */
+.print-only {
+  display: none;
+}
+
+.pdf-print-portal {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm 12mm;
+  }
+
+  html,
+  body {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    color-scheme: light !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* When printing from PdfExportModal, isolate the dedicated A4 portal */
+  body.printing-pdf-report #root {
+    display: none !important;
+  }
+
+  body.printing-pdf-report .pdf-print-portal {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+  }
+
+  .pdf-section {
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+
+  .pdf-section h2 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .pdf-table thead {
+    display: table-header-group;
+  }
+
+  .pdf-table tfoot {
+    display: table-row-group;
+  }
+
+  .pdf-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-card {
+    break-inside: avoid;
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    border: 1px solid #CBD5E1 !important;
+    box-shadow: none !important;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slide-up {
+  animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Authentic Excel-like Spreadsheet Grid System (Light & Dark Mode) */
+.excel-shell {
+  border: 1px solid #B8C4CE;
+  background-color: #FFFFFF;
+}
+.dark .excel-shell {
+  border-color: #2A3B52;
+  background-color: #0F1E33;
+}
+
+.excel-toolbar {
+  background: linear-gradient(90deg, #107C41 0%, #0E6A37 55%, #0D2B54 100%);
+  color: #FFFFFF;
+}
+
+.excel-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.excel-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.excel-table th,
+.excel-table td {
+  border-left: 1px solid #CBD5E1;
+  border-bottom: 1px solid #CBD5E1;
+}
+
+.dark .excel-table th,
+.dark .excel-table td {
+  border-left-color: #26364C;
+  border-bottom-color: #26364C;
+}
+
+.excel-table tr > *:last-child {
+  border-left: 0;
+}
+
+.excel-letter-cell {
+  background-color: #E6EBEF;
+  color: #475569;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  padding: 3px 6px;
+  user-select: none;
+  letter-spacing: 0.02em;
+}
+.dark .excel-letter-cell {
+  background-color: #16263C;
+  color: #94A3B8;
+}
+
+.excel-corner-cell {
+  position: sticky;
+  right: 0;
+  z-index: 20;
+  width: 34px;
+  min-width: 34px;
+  background-color: #DDE4EA;
+  color: #64748B;
+  text-align: center;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+.dark .excel-corner-cell {
+  background-color: #122033;
+  color: #64748B;
+}
+
+.excel-index-cell {
+  position: sticky;
+  right: 0;
+  z-index: 10;
+  width: 34px;
+  min-width: 34px;
+  background-color: #EEF2F6;
+  color: #64748B;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  padding: 4px 2px;
+  user-select: none;
+}
+.dark .excel-index-cell {
+  background-color: #132236;
+  color: #94A3B8;
+}
+
+.excel-col-head {
+  background-color: #F1F5F9;
+  color: #0D2B54;
+  font-family: var(--font-display);
+  font-weight: 800;
+  text-align: center;
+  padding: 7px 8px;
+}
+.dark .excel-col-head {
+  background-color: #1A2C44;
+  color: #E2E8F0;
+}
+
+.excel-row {
+  background-color: #FFFFFF;
+  transition: background-color 120ms ease;
+}
+.excel-row:nth-child(even) {
+  background-color: #F7FAFC;
+}
+.excel-row:hover {
+  background-color: #E6F4EC;
+}
+.excel-row:hover .excel-index-cell {
+  background-color: #D2EBDC;
+  color: #0E6A37;
+}
+.dark .excel-row {
+  background-color: #0F1E33;
+}
+.dark .excel-row:nth-child(even) {
+  background-color: #0C1829;
+}
+.dark .excel-row:hover {
+  background-color: #113028;
+}
+.dark .excel-row:hover .excel-index-cell {
+  background-color: #133E30;
+  color: #6EE7B7;
+}
+
+.excel-total-row > td,
+.excel-total-row > th {
+  border-top: 2px solid #107C41;
+  background-color: #ECF6F0;
+  color: #0F172A;
+  font-weight: 800;
+}
+.dark .excel-total-row > td,
+.dark .excel-total-row > th {
+  border-top-color: #10B981;
+  background-color: #0F2B26;
+  color: #F8FAFC;
+}
+
+.excel-formula-bar {
+  background-color: #F8FAFC;
+  border-bottom: 1px solid #CBD5E1;
+  font-size: 11px;
+  color: #475569;
+}
+.dark .excel-formula-bar {
+  background-color: #0A1626;
+  border-bottom-color: #26364C;
+  color: #94A3B8;
+}
+
+/* ============================================================================
+   Mobile-Only Compact Responsive Tables (< 640px)
+   Strictly scoped to table elements so cards, icons, desktop, and print stay intact.
+   ============================================================================ */
+@media (max-width: 639.98px) {
+  .m-table-wrap {
+    overflow-x: hidden;
+  }
+
+  /* Compact fixed-layout table for 3–4 column tables */
+  table.m-table {
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+  }
+
+  table.m-table th,
+  table.m-table td {
+    padding: 4px 3px !important;
+    font-size: 10px !important;
+    line-height: 1.25 !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+  }
+
+  table.m-table td span,
+  table.m-table td div,
+  table.m-table th span {
+    font-size: 10px !important;
+    line-height: 1.25 !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+
+  table.m-table td input {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 3px 2px !important;
+    font-size: 10px !important;
+    line-height: 1.2 !important;
+  }
+
+  table.m-table td input[type="date"] {
+    padding-inline: 1px !important;
+    font-size: 9.5px !important;
+    letter-spacing: -0.02em;
+  }
+
+  /* Compact grid-row table for 5–7 column tables (zero overflow even at 320px / 226px content width) */
+  table.m-grid-table,
+  table.m-grid-table tbody,
+  table.m-grid-table tfoot {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  table.m-grid-table thead {
+    display: none !important;
+  }
+
+  table.m-grid-table tbody tr,
+  table.m-grid-table tfoot tr {
+    display: grid !important;
+    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+    width: 100% !important;
+    align-items: center !important;
+    gap: 3px 2px !important;
+    padding: 5px 4px !important;
+    border-bottom: 1px solid #D4EBF0 !important;
+  }
+
+  .dark table.m-grid-table tbody tr,
+  .dark table.m-grid-table tfoot tr {
+    border-bottom-color: #1C414F !important;
+  }
+
+  table.m-grid-table tbody tr:last-child,
+  table.m-grid-table tfoot tr:last-child {
+    border-bottom: 0 !important;
+  }
+
+  table.m-grid-table tfoot tr {
+    border-top: 1px solid #A6DEC0 !important;
+  }
+
+  .dark table.m-grid-table tfoot tr {
+    border-top-color: #215C44 !important;
+  }
+
+  table.m-grid-table tbody td,
+  table.m-grid-table tfoot td {
+    display: block !important;
+    border: 0 !important;
+    padding: 2px 2px !important;
+    font-size: 10.5px !important;
+    line-height: 1.25 !important;
+    min-width: 0 !important;
+    width: auto !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+  }
+
+  table.m-grid-table tbody td[colspan]:not(.m-span-custom),
+  table.m-grid-table tfoot td[colspan]:not(.m-span-custom) {
+    grid-column: 1 / -1 !important;
+  }
+
+  table.m-grid-table td input {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 3px 4px !important;
+    font-size: 10.5px !important;
+    line-height: 1.2 !important;
+  }
+
+  /* Compact sub-label shown only on mobile inside reorganized rows */
+  .m-cell-label {
+    display: block;
+    font-size: 9.5px;
+    line-height: 1.2;
+    font-weight: 400;
+    color: #4C7E8A;
+    margin-bottom: 1px;
+  }
+
+  .dark .m-cell-label {
+    color: #8FBCC4;
+  }
+
+  /* Subtle tinted sub-cell inside compact mobile row */
+  .m-subcell {
+    background-color: rgba(235, 246, 250, 0.72);
+    border-radius: 5px;
+    padding: 3px 2px !important;
+    text-align: center !important;
+  }
+
+  .dark .m-subcell {
+    background-color: rgba(16, 50, 63, 0.55);
+  }
+
+  .m-total-subcell {
+    background-color: rgba(255, 255, 255, 0.55);
+    border-radius: 5px;
+    padding: 2px 3px !important;
+    text-align: center !important;
+  }
+
+  .dark .m-total-subcell {
+    background-color: rgba(11, 35, 44, 0.55);
+  }
+
+  /* Compact inline action buttons inside tables only */
+  .m-table-btn {
+    width: 22px !important;
+    height: 22px !important;
+    min-width: 22px !important;
+    min-height: 22px !important;
+    padding: 0 !important;
+    border-radius: 6px !important;
+  }
+
+  .m-table-btn svg.lucide {
+    width: 11px !important;
+    height: 11px !important;
+    min-width: 11px !important;
+    min-height: 11px !important;
+  }
+
+  .m-table-confirm-btn {
+    padding: 2px 4px !important;
+    font-size: 9.5px !important;
+    line-height: 1.15 !important;
+    border-radius: 4px !important;
+  }
+
+  .m-table-pill {
+    min-width: 0 !important;
+    width: 100% !important;
+    padding: 2px 4px !important;
+    font-size: 10px !important;
+    line-height: 1.2 !important;
+    border-radius: 5px !important;
+    white-space: normal !important;
+  }
+
+  .m-table-pill svg.lucide {
+    width: 10px !important;
+    height: 10px !important;
+    min-width: 10px !important;
+    min-height: 10px !important;
+  }
+
+  /* PDF preview tables inside modal on phone screens (does not affect @media print) */
+  table.m-pdf-table {
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed !important;
+  }
+
+  table.m-pdf-table th,
+  table.m-pdf-table td {
+    padding: 3px 2px !important;
+    font-size: 9.5px !important;
+    line-height: 1.2 !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+  }
+
+  table.m-pdf-table span {
+    font-size: 9.5px !important;
+    white-space: normal !important;
+  }
+
+  /* Organized real HTML table for debt lists on mobile: visible header row + exact column sequence */
+  table.m-debt-table {
+    display: table !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed !important;
+  }
+
+  table.m-debt-table thead {
+    display: table-header-group !important;
+  }
+
+  table.m-debt-table tbody {
+    display: table-row-group !important;
+  }
+
+  table.m-debt-table tfoot {
+    display: table-footer-group !important;
+  }
+
+  table.m-debt-table tr {
+    display: table-row !important;
+  }
+
+  table.m-debt-table th,
+  table.m-debt-table td {
+    display: table-cell !important;
+    padding: 4px 2px !important;
+    font-size: 9.5px !important;
+    line-height: 1.25 !important;
+    vertical-align: middle !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+  }
+
+  table.m-debt-table th {
+    font-size: 9.5px !important;
+    padding: 5px 1.5px !important;
+    letter-spacing: -0.01em;
+  }
+
+  table.m-debt-table td .m-debt-sub {
+    font-size: 8.5px !important;
+    line-height: 1.2 !important;
+    margin-top: 1px !important;
+  }
+
+  table.m-debt-table td .m-debt-date {
+    font-size: 8.5px !important;
+    letter-spacing: -0.03em;
+    white-space: nowrap !important;
+    display: inline-block;
+  }
+
+  table.m-debt-table .m-table-pill {
+    padding: 2px 2px !important;
+    font-size: 9.5px !important;
+    line-height: 1.15 !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    border-radius: 4px !important;
+    gap: 2px !important;
+  }
+
+  table.m-debt-table .m-table-btn {
+    width: 20px !important;
+    height: 20px !important;
+    min-width: 20px !important;
+    min-height: 20px !important;
+    padding: 0 !important;
+    border-radius: 5px !important;
+  }
+
+  table.m-debt-table .m-table-btn svg.lucide {
+    width: 11px !important;
+    height: 11px !important;
+  }
+
+  table.m-debt-table .m-table-confirm-btn {
+    padding: 2px 2px !important;
+    font-size: 8px !important;
+    line-height: 1.1 !important;
+    width: 100% !important;
+  }
+
+  table.m-debt-table tfoot td {
+    font-size: 9.5px !important;
+    padding: 4px 1.5px !important;
+  }
+
+  table.m-debt-table td[colspan] {
+    padding: 6px !important;
+  }
+}
+
+@media (min-width: 640px) {
+  .m-cell-label {
+    display: none;
+  }
+}

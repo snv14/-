@@ -1,0 +1,19 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# Local full backup of the pre-3.1.0 project (not committed)
+backups/
+
+# Heavy offline assets (reproducible with `npm run assets:offline`)
+public/models/
+public/ort/
+public/tesseract/
+
+# VitePWA dev service-worker output
+dev-dist/

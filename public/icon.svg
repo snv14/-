@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#05333A"/>
+      <stop offset="55%" stop-color="#0A5C5B"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+    <linearGradient id="wallet" x1="120" y1="160" x2="392" y2="370" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#14B8A6"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="coin" x1="200" y1="110" x2="310" y2="210" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="176" r="56" fill="url(#coin)"/>
+  <circle cx="256" cy="176" r="42" stroke="#FEF08A" stroke-width="4" opacity="0.65"/>
+  <rect x="116" y="188" width="280" height="196" rx="40" fill="url(#wallet)" stroke="#A7F3D0" stroke-opacity="0.35" stroke-width="4"/>
+  <rect x="116" y="216" width="280" height="22" fill="#064E3B" opacity="0.35"/>
+  <rect x="292" y="264" width="112" height="58" rx="22" fill="#ECFDF5"/>
+  <circle cx="324" cy="293" r="11" fill="#059669"/>
+</svg>

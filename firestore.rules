@@ -1,0 +1,457 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core helper primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isMonthKey(key) {
+      return key is string && key.size() == 7 && key.matches('^[0-9]{4}-[0-9]{2}$');
+    }
+
+    function isDateKey(key) {
+      return key is string && key.size() == 10 && key.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isNonNegNumber(val) {
+      return val is number && val >= 0 && val <= 100000000;
+    }
+
+    function isPosNumber(val) {
+      return val is number && val > 0 && val <= 100000000;
+    }
+
+    function isOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    // Validation Blueprint: UserProfile
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'fullName', 'monthlySalary', 'payday', 'currency',
+          'onboardingComplete', 'activeMonthKey', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'fullName', 'email', 'avatarId', 'monthlySalary', 'payday',
+          'currency', 'savingsGoal', 'onboardingComplete', 'notificationsEnabled',
+          'browserNotifications', 'theme', 'securityPinHash', 'activeMonthKey',
+          'createdAt', 'updatedAt'
+        ])
+        && data.uid == userId
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && isOptString(data, 'email', 160)
+        && isOptString(data, 'avatarId', 40)
+        && isNonNegNumber(data.monthlySalary)
+        && data.payday is int && data.payday >= 1 && data.payday <= 31
+        && data.currency == 'DZD'
+        && (!('savingsGoal' in data) || isNonNegNumber(data.savingsGoal))
+        && data.onboardingComplete is bool
+        && (!('notificationsEnabled' in data) || data.notificationsEnabled is bool)
+        && (!('browserNotifications' in data) || data.browserNotifications is bool)
+        && (!('theme' in data) || data.theme in ['light', 'dark'])
+        && isOptString(data, 'securityPinHash', 128)
+        && isMonthKey(data.activeMonthKey)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Store
+    function isValidStore(data, userId, storeId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'name', 'category', 'debtCap',
+          'totalDebts', 'totalPaid', 'remainingBalance', 'isArchived',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'category', 'icon', 'imageUrl',
+          'ownerName', 'phone', 'address', 'debtCap',
+          'totalDebts', 'totalPaid', 'remainingBalance', 'isArchived',
+          'lastTransactionAt', 'createdAt', 'updatedAt'
+        ])
+        && data.id == storeId
+        && data.ownerId == userId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.category in ['vegetables', 'fruits', 'pharmacy', 'groceries', 'dairy', 'meat', 'clothing', 'fuel', 'books', 'other']
+        && isOptString(data, 'icon', 20)
+        && isOptString(data, 'imageUrl', 300)
+        && isOptString(data, 'ownerName', 80)
+        && isOptString(data, 'phone', 30)
+        && isOptString(data, 'address', 160)
+        && isNonNegNumber(data.debtCap)
+        && isNonNegNumber(data.totalDebts)
+        && isNonNegNumber(data.totalPaid)
+        && isNonNegNumber(data.remainingBalance)
+        && data.isArchived is bool
+        && isOptString(data, 'lastTransactionAt', 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: DebtCard
+    function isValidDebtCard(data, userId, debtId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'debtNumber', 'storeId', 'storeName',
+          'originalDate', 'originMonthKey', 'currentMonthKey', 'isRolledOver',
+          'originalAmount', 'paidAmount', 'remainingAmount', 'status',
+          'entryMethod', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'debtNumber', 'storeId', 'storeName',
+          'originalDate', 'originMonthKey', 'currentMonthKey', 'isRolledOver',
+          'rolledFromMonth', 'originalAmount', 'paidAmount', 'remainingAmount',
+          'status', 'description', 'notes', 'dueDate', 'entryMethod',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id == debtId
+        && data.ownerId == userId
+        && data.debtNumber is int && data.debtNumber >= 1 && data.debtNumber <= 1000000
+        && isValidId(data.storeId)
+        && data.storeName is string && data.storeName.size() >= 1 && data.storeName.size() <= 80
+        && isDateKey(data.originalDate)
+        && isMonthKey(data.originMonthKey)
+        && isMonthKey(data.currentMonthKey)
+        && data.isRolledOver is bool
+        && isOptString(data, 'rolledFromMonth', 10)
+        && isPosNumber(data.originalAmount)
+        && isNonNegNumber(data.paidAmount)
+        && isNonNegNumber(data.remainingAmount)
+        && data.paidAmount <= data.originalAmount + 0.01
+        && data.remainingAmount <= data.originalAmount + 0.01
+        && data.status in ['unpaid', 'partial', 'paid']
+        && isOptString(data, 'description', 240)
+        && isOptString(data, 'notes', 500)
+        && isOptString(data, 'dueDate', 20)
+        && data.entryMethod in ['manual', 'voice']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Transaction (immutable ledger row)
+    function isValidTransaction(data, userId, txId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'clientMutationId', 'type', 'amount',
+          'monthKey', 'date', 'entryMethod', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'clientMutationId', 'storeId', 'storeName',
+          'debtId', 'type', 'amount', 'monthKey', 'date', 'time',
+          'description', 'notes', 'entryMethod', 'createdAt'
+        ])
+        && data.id == txId
+        && data.ownerId == userId
+        && data.clientMutationId is string && data.clientMutationId.size() >= 1 && data.clientMutationId.size() <= 80
+        && isOptString(data, 'storeId', 128)
+        && isOptString(data, 'storeName', 80)
+        && isOptString(data, 'debtId', 128)
+        && data.type in ['debt', 'payment', 'cash_expense']
+        && isPosNumber(data.amount)
+        && isMonthKey(data.monthKey)
+        && isDateKey(data.date)
+        && isOptString(data, 'time', 10)
+        && isOptString(data, 'description', 240)
+        && isOptString(data, 'notes', 500)
+        && data.entryMethod in ['manual', 'voice']
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: MonthlyBudget
+    function isValidMonthlyBudget(data, userId, monthKey) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'monthKey', 'salary', 'cashExpenses',
+          'newDebts', 'rolledOverDebts', 'totalPaid', 'savingsTarget',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'monthKey', 'salary', 'cashExpenses',
+          'newDebts', 'rolledOverDebts', 'totalPaid', 'savingsTarget',
+          'status', 'closedAt', 'rolloverFromMonth', 'createdAt', 'updatedAt'
+        ])
+        && data.id == monthKey
+        && data.ownerId == userId
+        && isMonthKey(data.monthKey)
+        && data.monthKey == monthKey
+        && isNonNegNumber(data.salary)
+        && isNonNegNumber(data.cashExpenses)
+        && isNonNegNumber(data.newDebts)
+        && isNonNegNumber(data.rolledOverDebts)
+        && isNonNegNumber(data.totalPaid)
+        && isNonNegNumber(data.savingsTarget)
+        && data.status in ['open', 'closed']
+        && isOptString(data, 'closedAt', 40)
+        && isOptString(data, 'rolloverFromMonth', 10)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: RolloverLog (immutable idempotency lock)
+    function isValidRolloverLog(data, userId, rolloverId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'fromMonth', 'toMonth',
+          'carriedDebtsCount', 'carriedAmount', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'fromMonth', 'toMonth',
+          'carriedDebtsCount', 'carriedAmount', 'status', 'createdAt'
+        ])
+        && data.id == rolloverId
+        && data.ownerId == userId
+        && isMonthKey(data.fromMonth)
+        && isMonthKey(data.toMonth)
+        && data.fromMonth != data.toMonth
+        && data.carriedDebtsCount is int && data.carriedDebtsCount >= 0 && data.carriedDebtsCount <= 100000
+        && isNonNegNumber(data.carriedAmount)
+        && data.status == 'completed'
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: AppNotification
+    function isValidNotification(data, userId, notifId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'type', 'title', 'message', 'read', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'type', 'title', 'message', 'storeId', 'dedupeKey', 'read', 'createdAt'
+        ])
+        && data.id == notifId
+        && data.ownerId == userId
+        && data.type in ['cap_70', 'cap_85', 'cap_100', 'cap_exceeded', 'overdue', 'payday', 'rollover', 'system']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 360
+        && isOptString(data, 'storeId', 128)
+        && isOptString(data, 'dedupeKey', 100)
+        && data.read is bool
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: ContactMessage
+    function isValidContactMessage(data, userId, msgId) {
+      return data.keys().hasAll(['id', 'ownerId', 'subject', 'message', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'subject', 'message', 'email', 'createdAt'])
+        && data.id == msgId
+        && data.ownerId == userId
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 120
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 1500
+        && isOptString(data, 'email', 160)
+        && data.createdAt is timestamp;
+    }
+
+    // User profile (PII strictly isolated to owner)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'email', 'avatarId', 'monthlySalary', 'payday',
+          'savingsGoal', 'onboardingComplete', 'notificationsEnabled',
+          'browserNotifications', 'theme', 'securityPinHash', 'activeMonthKey',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+
+      // Stores subcollection
+      match /stores/{storeId} {
+        allow get: if isOwner(userId) && isValidId(storeId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(storeId)
+          && isValidStore(incoming(), userId, storeId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(storeId)
+          && isValidStore(incoming(), userId, storeId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'category', 'icon', 'imageUrl', 'ownerName', 'phone',
+              'address', 'debtCap', 'isArchived', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'totalDebts', 'totalPaid', 'remainingBalance', 'lastTransactionAt', 'updatedAt'
+            ])
+          );
+        // Protect financial records: only allow deleting stores with zero recorded debts and payments
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(storeId)
+          && existing().ownerId == userId
+          && existing().totalDebts == 0
+          && existing().totalPaid == 0;
+      }
+
+      // Debt cards subcollection
+      match /debts/{debtId} {
+        allow get: if isOwner(userId) && isValidId(debtId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(debtId)
+          && isValidDebtCard(incoming(), userId, debtId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId)/stores/$(incoming().storeId));
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(debtId)
+          && isValidDebtCard(incoming(), userId, debtId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().storeId == existing().storeId
+          && incoming().debtNumber == existing().debtNumber
+          && incoming().originalDate == existing().originalDate
+          && incoming().originMonthKey == existing().originMonthKey
+          && incoming().originalAmount == existing().originalAmount
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: payment update (only allowed while not already fully paid)
+            (existing().status != 'paid'
+              && incoming().paidAmount >= existing().paidAmount
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'paidAmount', 'remainingAmount', 'status', 'updatedAt'
+              ])) ||
+            // Action: monthly rollover (preserves original date/amount, only allowed if remaining > 0)
+            (existing().status != 'paid'
+              && existing().remainingAmount > 0
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'currentMonthKey', 'isRolledOver', 'rolledFromMonth', 'updatedAt'
+              ])) ||
+            // Action: metadata edit (notes/description/dueDate)
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'description', 'notes', 'dueDate', 'updatedAt'
+            ])
+          );
+        allow delete: if false;
+      }
+
+      // Immutable daily transactions subcollection
+      match /transactions/{txId} {
+        allow get: if isOwner(userId) && isValidId(txId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(txId)
+          && isValidTransaction(incoming(), userId, txId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // Monthly budgets subcollection
+      match /budgets/{monthKey} {
+        allow get: if isOwner(userId) && isMonthKey(monthKey);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isMonthKey(monthKey)
+          && isValidMonthlyBudget(incoming(), userId, monthKey)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId)
+          && isMonthKey(monthKey)
+          && isValidMonthlyBudget(incoming(), userId, monthKey)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().monthKey == existing().monthKey
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && existing().status != 'closed'
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'salary', 'savingsTarget', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'cashExpenses', 'newDebts', 'rolledOverDebts', 'totalPaid', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'closedAt', 'updatedAt'
+            ])
+          );
+        allow delete: if false;
+      }
+
+      // Rollover audit logs (immutable idempotency lock)
+      match /rollovers/{rolloverId} {
+        allow get: if isOwner(userId) && isValidId(rolloverId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(rolloverId)
+          && isValidRolloverLog(incoming(), userId, rolloverId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // Notifications subcollection
+      match /notifications/{notifId} {
+        allow get: if isOwner(userId) && isValidId(notifId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(notifId)
+          && isValidNotification(incoming(), userId, notifId)
+          && incoming().createdAt == request.time;
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(notifId)
+          && isValidNotification(incoming(), userId, notifId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(notifId)
+          && existing().ownerId == userId;
+      }
+
+      // Contact messages subcollection
+      match /contactMessages/{msgId} {
+        allow get: if isOwner(userId) && isValidId(msgId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(msgId)
+          && isValidContactMessage(incoming(), userId, msgId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+  }
+}

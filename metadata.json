@@ -1,0 +1,6 @@
+{
+  "name": "ميزانيتي",
+  "description": "تطبيق مالي شخصي متكامل لإدارة الراتب الشهري والمصاريف والديون اليومية والسداد وترحيل الأرصدة بين الأشهر بالدينار الجزائري.",
+  "requestFramePermissions": ["microphone", "camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
