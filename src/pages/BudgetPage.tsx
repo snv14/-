@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { CalendarClock, Info, Lock, PiggyBank, Save, ShoppingCart, Store, Users } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
-import { formatDZD, formatMonthArabic, roundMoney } from '../lib/calculations';
+import { computeDashboardSummary, formatDZD, formatMonthArabic, roundMoney } from '../lib/calculations';
 import { updateBudgetSettingsLocal } from '../lib/localDb';
 import { tr } from '../i18n';
 
@@ -14,6 +14,7 @@ export const BudgetPage: React.FC = () => {
     externalDebts,
     monthlyDebts,
     dailyPurchases,
+    otherIncomes,
     transactions,
     activeMonthKey,
     setActiveMonthKey,
@@ -56,29 +57,25 @@ export const BudgetPage: React.FC = () => {
   const stats = useMemo(() => {
     const salary = roundMoney(currentBudget?.salary ?? profile?.monthlySalary ?? 0);
     const savingsTarget = roundMoney(currentBudget?.savingsTarget ?? profile?.savingsGoal ?? 0);
-    const monthTx = transactions.filter((t) => t.monthKey === selectedMonth);
-
-    const cashExpenses = roundMoney(
-      monthTx.filter((t) => t.type === 'cash_expense').reduce((s, t) => s + t.amount, 0)
+    const month = computeDashboardSummary(
+      salary,
+      selectedMonth,
+      stores,
+      debts,
+      transactions,
+      dailyPurchases,
+      externalDebts,
+      monthlyDebts,
+      { otherIncomes }
     );
-    const dailyPurchasesMonth = roundMoney(
-      dailyPurchases
-        .filter((p) => (p.date || '').slice(0, 7) === selectedMonth)
-        .reduce((s, p) => s + p.amount, 0)
-    );
-    const independentMonthlyDebts = roundMoney(
-      monthlyDebts
-        .filter((d) => (d.monthKey || (d.paymentDate || '').slice(0, 7)) === selectedMonth)
-        .reduce((s, d) => s + d.amount, 0)
-    );
-    const paidStoreDebtsThisMonth = roundMoney(
-      monthTx.filter((t) => t.type === 'payment').reduce((s, t) => s + t.amount, 0)
-    );
-
-    const totalMonthlyOutflow = roundMoney(
-      cashExpenses + dailyPurchasesMonth + independentMonthlyDebts + paidStoreDebtsThisMonth
-    );
-    const monthlyNetRemaining = roundMoney(salary - totalMonthlyOutflow);
+    const otherIncome = month.otherIncome;
+    const cashExpenses = month.cashExpenses;
+    const dailyPurchasesMonth = month.monthDailyPurchasesTotal;
+    const independentMonthlyDebts = month.monthlyDebtCommitments;
+    const storeCommitments = month.storeCommitments;
+    const externalPaidFromSalary = month.externalDebtPaymentsFromSalary;
+    const totalMonthlyOutflow = month.totalFormulaDeductions;
+    const monthlyNetRemaining = month.netAfterAllDebts;
     const afterSavings = roundMoney(monthlyNetRemaining - savingsTarget);
 
     // Separate all-time remaining debts (informational — not deducted from this month's salary)
@@ -117,7 +114,9 @@ export const BudgetPage: React.FC = () => {
       cashExpenses,
       dailyPurchasesMonth,
       independentMonthlyDebts,
-      paidStoreDebtsThisMonth,
+      otherIncome,
+      storeCommitments,
+      externalPaidFromSalary,
       totalMonthlyOutflow,
       monthlyNetRemaining,
       afterSavings,
@@ -137,6 +136,7 @@ export const BudgetPage: React.FC = () => {
     profile,
     transactions,
     dailyPurchases,
+    otherIncomes,
     monthlyDebts,
     debts,
     externalDebts,
@@ -224,7 +224,7 @@ export const BudgetPage: React.FC = () => {
           </div>
         </div>
         <div className="bg-white dark:bg-[#0F1E33] rounded-lg p-2.5 border border-slate-200/80 dark:border-slate-800/60 min-w-0">
-          <div className="text-[11px] text-slate-500 truncate">{tr('صافي المتبقي من الراتب')}</div>
+          <div className="text-[11px] text-slate-500 truncate">{tr('الرصيد الباقي')}</div>
           <div
             className={`font-display text-[13px] sm:text-[15px] font-medium num-tabular mt-0.5 truncate ${
               stats.monthlyNetRemaining >= 0
@@ -272,6 +272,24 @@ export const BudgetPage: React.FC = () => {
                   +{formatDZD(stats.salary)}
                 </span>
               </div>
+              {stats.otherIncome > 0 && (
+                <div className="py-2.5 flex justify-between gap-2">
+                  <span className="text-slate-600 dark:text-slate-300">{tr('الدخل الإضافي')}</span>
+                  <span className="font-medium num-tabular text-emerald-600 dark:text-emerald-400">
+                    +{formatDZD(stats.otherIncome)}
+                  </span>
+                </div>
+              )}
+              {stats.externalPaidFromSalary > 0 && (
+                <div className="py-2.5 flex justify-between gap-2">
+                  <span className="text-slate-600 dark:text-slate-300">
+                    {tr('ناقص: ديون خارجية مدفوعة من الراتب')}
+                  </span>
+                  <span className="font-medium num-tabular text-orange-600 dark:text-orange-400">
+                    -{formatDZD(stats.externalPaidFromSalary)}
+                  </span>
+                </div>
+              )}
               <div className="py-2.5 flex justify-between gap-2">
                 <span className="text-slate-600 dark:text-slate-300">{tr('ناقص: المصاريف النقدية')}</span>
                 <span className="font-medium num-tabular text-sky-600">
@@ -305,19 +323,19 @@ export const BudgetPage: React.FC = () => {
               <div className="py-2.5 flex justify-between gap-2">
                 <button
                   type="button"
-                  onClick={() => navigate('payments')}
+                  onClick={() => navigate('stores')}
                   className="text-slate-600 dark:text-slate-300 hover:text-[#0E8490] hover:underline cursor-pointer text-start"
                 >
-                  {tr('ناقص: السداد المدفوع هذا الشهر')}
+                  {tr('ناقص: المحلات (قبل السداد وبعده)')}
                 </button>
                 <span className="font-medium num-tabular text-rose-600 dark:text-rose-400">
-                  -{formatDZD(stats.paidStoreDebtsThisMonth)}
+                  -{formatDZD(stats.storeCommitments)}
                 </span>
               </div>
 
               <div className="py-2.5 flex justify-between gap-2 bg-[#E6F8EE] dark:bg-[#0A2C22] px-3 rounded-xl">
                 <span className="font-display font-bold text-[#0B5B3B] dark:text-[#A7F3D0]">
-                  {tr('صافي المتبقي من الراتب')}
+                  {tr('الرصيد الباقي')}
                 </span>
                 <span
                   className={`font-display font-extrabold text-base num-tabular ${

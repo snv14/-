@@ -149,6 +149,17 @@ export interface MonthlyFinancials {
   storeDebtsRolledOverRemaining: number;
   storeDebtsCurrentMonthRemaining: number;
   storesGrandTotal: number;
+  /**
+   * Store debts weighing on this month, paid or not: everything still owed when
+   * the month started plus the month's new debts. Paying a debt never changes it.
+   */
+  storeCommitments: number;
+  /** Same rule for the month's own monthly debts (plus late payments of older ones). */
+  monthlyDebtCommitments: number;
+  /** cashExpenses + purchases + store/monthly commitments + external debts paid from salary. */
+  totalCommitments: number;
+  /** Salary + other income - totalCommitments. */
+  remainingAfterCommitments: number;
   externalDebtObligationsAll: number;
   externalDebtPaidAll: number;
   externalDebtsRemainingAll: number;
@@ -492,6 +503,46 @@ export function buildUnifiedLedger(input: {
   });
 }
 
+function computeStoreCommitments(
+  debts: DebtCard[],
+  transactions: Transaction[],
+  monthKey: string
+): number {
+  const paidBefore = new Map<string, number>();
+  const paidDated = new Map<string, number>();
+  const seen = new Set<string>();
+  const debtIds = new Set(debts.map((d) => d.id));
+  let orphanPayments = 0;
+  for (const tx of transactions) {
+    if (tx.type !== 'payment') continue;
+    const key = tx.clientMutationId || tx.id;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const amount = Number(tx.amount) || 0;
+    if (!debtIds.has(tx.debtId)) {
+      if (tx.monthKey === monthKey) orphanPayments += amount;
+      continue;
+    }
+    paidDated.set(tx.debtId, (paidDated.get(tx.debtId) || 0) + amount);
+    if (tx.monthKey < monthKey) {
+      paidBefore.set(tx.debtId, (paidBefore.get(tx.debtId) || 0) + amount);
+    }
+  }
+  return roundAmount(
+    debts
+      .filter((d) => d.originMonthKey <= monthKey)
+      .reduce((sum, d) => {
+        // Old paid amounts without a dated payment were settled before this month.
+        const undated =
+          d.originMonthKey < monthKey
+            ? Math.max(0, (Number(d.paidAmount) || 0) - (paidDated.get(d.id) || 0))
+            : 0;
+        const before = (paidBefore.get(d.id) || 0) + undated;
+        return sum + Math.max(0, (Number(d.originalAmount) || 0) - before);
+      }, orphanPayments)
+  );
+}
+
 /**
  * Single Source of Truth financial engine for the entire Mizaniyati app.
  * Strictly separates recorded obligations from actual cash outflows and
@@ -650,6 +701,28 @@ export function computeMonthlyFinancials(input: AccountingEngineInput): MonthlyF
     monthMonthlyDebts.reduce((s, d) => s + Math.max(0, Number(d.remainingAmount) || 0), 0)
   );
 
+  const storeCommitments = computeStoreCommitments(input.debts, input.transactions, monthKey);
+  const monthlyDebtCommitments = roundAmount(
+    monthlyDebts.reduce((sum, d) => {
+      const ownMonth = d.monthKey || monthKeyFromDate(d.originalDueDate || d.paymentDate);
+      const history = Array.isArray(d.paymentHistory) ? d.paymentHistory : [];
+      const paidIn = (match: (key: string) => boolean) =>
+        sumPaymentHistory(history.filter((p) => match(p.monthKey || monthKeyFromDate(p.date))));
+      if (ownMonth === monthKey) {
+        return sum + Math.max(0, (Number(d.amount) || 0) - paidIn((key) => key < monthKey));
+      }
+      return sum + paidIn((key) => key === monthKey);
+    }, 0)
+  );
+  const totalCommitments = roundAmount(
+    cashExpenses +
+      monthDailyPurchasesTotal +
+      storeCommitments +
+      monthlyDebtCommitments +
+      externalDebtPaymentsFromSalary
+  );
+  const remainingAfterCommitments = roundAmount(totalCashInflows - totalCommitments);
+
   const externalDebtObligationsAll = roundAmount(
     externalDebts.reduce((s, d) => s + (Number(d.amount) || 0), 0)
   );
@@ -775,6 +848,10 @@ export function computeMonthlyFinancials(input: AccountingEngineInput): MonthlyF
     storeDebtsRolledOverRemaining,
     storeDebtsCurrentMonthRemaining,
     storesGrandTotal,
+    storeCommitments,
+    monthlyDebtCommitments,
+    totalCommitments,
+    remainingAfterCommitments,
     externalDebtObligationsAll,
     externalDebtPaidAll,
     externalDebtsRemainingAll,

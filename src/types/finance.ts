@@ -21,6 +21,7 @@ export type NotificationType =
   | 'cap_100'
   | 'cap_exceeded'
   | 'overdue'
+  | 'due_soon'
   | 'payday'
   | 'rollover'
   | 'system';

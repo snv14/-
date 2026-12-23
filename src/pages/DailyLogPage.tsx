@@ -35,6 +35,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
 import { downloadExcel } from '../lib/excel';
 import { printPage, saveFile } from '../lib/nativeDevice';
 import { useApp } from '../contexts/AppContext';
@@ -58,10 +59,7 @@ import {
   saveReceiptImageIdb,
 } from '../lib/receiptStore';
 import {
-  getSpeechErrorArabic,
-  getSpeechRecognitionCtor,
   parseLocalDateAndAmount,
-  type SpeechRecognitionLike,
 } from '../lib/localVoiceParser';
 import type { DailyPurchase } from '../types/finance';
 
@@ -123,9 +121,8 @@ export const DailyLogPage: React.FC = () => {
 
   // Voice recording & OCR scanning state (always review before save)
   const [smartBusy, setSmartBusy] = useState(false);
-  const [smartMode, setSmartMode] = useState<'voice' | 'scan' | null>(null);
+  const [smartMode, setSmartMode] = useState<'scan' | null>(null);
   const [smartError, setSmartError] = useState('');
-  const [voiceActive, setVoiceActive] = useState(false);
   const [voiceTextInput, setVoiceTextInput] = useState('');
   const [voicePanelOpen, setVoicePanelOpen] = useState(false);
   const [reviewDraft, setReviewDraft] = useState<PendingReviewDraft | null>(null);
@@ -136,8 +133,6 @@ export const DailyLogPage: React.FC = () => {
   const [archivePreviewId, setArchivePreviewId] = useState<string | null>(null);
   const [archivePreviewUrl, setArchivePreviewUrl] = useState<string | null>(null);
 
-  const speechRecRef = useRef<SpeechRecognitionLike | null>(null);
-  const voiceTranscriptRef = useRef('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Printing portal state
@@ -157,19 +152,6 @@ export const DailyLogPage: React.FC = () => {
       }, 30);
     }
   }, [editingId]);
-
-  // Cleanup voice recognizer on unmount
-  useEffect(() => {
-    return () => {
-      if (speechRecRef.current) {
-        try {
-          speechRecRef.current.stop();
-        } catch {
-          // ignore
-        }
-      }
-    };
-  }, []);
 
   // Filtered purchases (sorted newest first for easy daily review, or chronological in table)
   const filteredPurchases = useMemo(() => {
@@ -345,96 +327,18 @@ export const DailyLogPage: React.FC = () => {
     });
     setVoicePanelOpen(false);
     setVoiceTextInput('');
-    voiceTranscriptRef.current = '';
     showToast('تم الاستخراج محلياً من الهاتف — راجع التاريخ والمبلغ ثم أكد الحفظ.', 'info');
   };
 
-  const startVoiceRecording = () => {
-    if (!voiceEnabled) return;
-    setSmartError('');
-    setVoicePanelOpen(true);
-    voiceTranscriptRef.current = '';
-
-    const RecCtor = getSpeechRecognitionCtor();
-    if (!RecCtor) {
-      setSmartError(
-        'هذا المتصفح لا يدعم التسجيل المباشر. اضغط على الخانة أدناه ثم استخدم أيقونة الميكروفون في لوحة مفاتيح هاتفك.'
-      );
-      return;
-    }
-
-    try {
-      const rec = new RecCtor();
-      rec.lang = 'ar-DZ';
-      rec.interimResults = true;
-      rec.maxAlternatives = 1;
-
-      rec.onresult = (e) => {
-        let combined = '';
-        let hasFinal = false;
-        for (let i = 0; i < e.results.length; i++) {
-          const item = e.results[i];
-          const text = item?.[0]?.transcript || '';
-          combined += (combined ? ' ' : '') + text;
-          if (item?.isFinal) hasFinal = true;
-        }
-        const trimmed = combined.trim();
-        if (trimmed) {
-          voiceTranscriptRef.current = trimmed;
-          setVoiceTextInput(trimmed);
-          if (hasFinal) {
-            setVoiceActive(false);
-            try {
-              rec.stop();
-            } catch {
-              // ignore
-            }
-            sendVoiceToParser({ transcript: trimmed });
-          }
-        }
-      };
-
-      rec.onerror = (e) => {
-        setVoiceActive(false);
-        const msg = getSpeechErrorArabic(e?.error || '');
-        if (msg) setSmartError(msg);
-      };
-
-      rec.onend = () => {
-        setVoiceActive(false);
-        const captured = voiceTranscriptRef.current.trim();
-        if (captured) {
-          voiceTranscriptRef.current = '';
-          sendVoiceToParser({ transcript: captured });
-        }
-      };
-
-      speechRecRef.current = rec;
-      setVoiceActive(true);
-      rec.start();
-    } catch {
-      setVoiceActive(false);
-      setSmartError(
-        'تعذّر تشغيل ميكروفون الهاتف هنا. يمكنك استخدام أيقونة الميكروفون في لوحة مفاتيح هاتفك داخل الخانة أدناه.'
-      );
-    }
-  };
-
-  const stopVoiceRecording = () => {
-    setVoiceActive(false);
-    if (speechRecRef.current) {
-      try {
-        speechRecRef.current.stop();
-      } catch {
-        // ignore
-      }
-    }
-    const captured = voiceTranscriptRef.current.trim();
-    if (captured) {
-      voiceTranscriptRef.current = '';
-      sendVoiceToParser({ transcript: captured });
-    }
-  };
+  const voice = useVoiceRecorder({
+    onText: (text) => {
+      setVoiceTextInput(text);
+      sendVoiceToParser({ transcript: text });
+    },
+    onError: setSmartError,
+  });
+  const voiceActive = voice.status === 'recording';
+  const voiceBusy = voice.status === 'transcribing';
 
   // --- Receipt OCR Scan (Date + Amount ONLY, Enhanced + Archived Offline, Review Before Save) ---
   const handleReceiptSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -820,19 +724,21 @@ export const DailyLogPage: React.FC = () => {
             type="button"
             onClick={() => {
               if (voiceActive) {
-                stopVoiceRecording();
+                voice.stop();
               } else {
-                void startVoiceRecording();
+                setSmartError('');
+                setVoicePanelOpen(true);
+                void voice.start();
               }
             }}
-            disabled={smartBusy && smartMode === 'scan'}
+            disabled={smartBusy || voiceBusy}
             className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-display font-bold transition cursor-pointer disabled:opacity-60 border ${
               voiceActive
                 ? 'bg-rose-600 hover:bg-rose-700 text-white border-rose-600'
                 : 'bg-[#F3ECFF] hover:bg-[#E7DCFC] dark:bg-[#21153A] dark:hover:bg-[#2D1D4F] text-[#5B21B6] dark:text-[#DDD6FE] border-[#D4C2FC] dark:border-[#492E7E]'
             }`}
           >
-            {smartBusy && smartMode === 'voice' ? (
+            {voiceBusy ? (
               <Loader2 className="w-4 h-4 animate-spin" />
             ) : voiceActive ? (
               <Square className="w-3.5 h-3.5 fill-current" />
@@ -840,8 +746,8 @@ export const DailyLogPage: React.FC = () => {
               <Mic className="w-4 h-4" />
             )}
             <span>
-              {smartBusy && smartMode === 'voice'
-                ? 'جاري استخراج التاريخ والمبلغ...'
+              {voiceBusy
+                ? 'جاري تحويل الصوت...'
                 : voiceActive
                 ? 'إيقاف وتحليل الصوت'
                 : 'تسجيل صوتي'}
@@ -938,14 +844,16 @@ export const DailyLogPage: React.FC = () => {
               )}
               <span>
                 {voiceActive
-                  ? 'جاري الاستماع من الهاتف... قل التاريخ والمبلغ (مثال: "اليوم 1500 دج")'
+                  ? `جاري التسجيل (${voice.seconds} ث من 30) — قل التاريخ والمبلغ ثم اضغط «إيقاف وتحليل الصوت»`
+                  : voiceBusy
+                  ? 'يُحوَّل الصوت إلى نص داخل هاتفك. قد تستغرق المرة الأولى وقتاً أطول.'
                   : 'يعمل من الهاتف مباشرة بدون إنترنت — اضغط ميكروفون لوحة المفاتيح أو اكتب الجملة'}
               </span>
             </div>
             <button
               type="button"
               onClick={() => {
-                if (voiceActive) stopVoiceRecording();
+                voice.cancel();
                 setVoicePanelOpen(false);
                 setSmartError('');
               }}

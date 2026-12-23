@@ -314,7 +314,7 @@ export const DashboardPage: React.FC = () => {
               </span>
             </div>
             <div className="num-tabular text-[13px] sm:text-[15px] font-bold text-[#5B21B6] dark:text-[#C4B5FD] mt-1 truncate">
-              {formatDZD(summary.monthlyDebtsTotal)}
+              {formatDZD(summary.monthlyDebtCommitments)}
             </div>
             <div className="text-[10px] font-light text-[#5B21B6]/75 dark:text-[#DDD6FE]/75 mt-0.5 truncate">
               {tr('ديون تُسدّد من الراتب')}
@@ -340,7 +340,7 @@ export const DashboardPage: React.FC = () => {
               </span>
             </div>
             <div className="num-tabular text-[13px] sm:text-[15px] font-bold text-[#0B3B46] dark:text-white mt-1 truncate">
-              {formatDZD(summary.storesGrandTotal)}
+              {formatDZD(summary.storeCommitments)}
             </div>
             <div className="text-[10px] font-light text-[#0B4D59]/80 dark:text-[#9BE5E8]/80 mt-0.5 truncate">
               {tr('المتبقي:')} {formatDZD(summary.totalRemainingAll)}
@@ -370,7 +370,7 @@ export const DashboardPage: React.FC = () => {
               {tr('المجموع الكلي')}
             </div>
             <div className="text-[10.5px] font-light text-[#4C7E8A] dark:text-[#98CAD2] truncate">
-              {tr('المصاريف + المشتريات + ديون الشهر + سداد المحلات')}
+              {tr('المصاريف + المشتريات + ديون الشهر + المحلات (قبل السداد وبعده)')}
             </div>
           </div>
         </div>

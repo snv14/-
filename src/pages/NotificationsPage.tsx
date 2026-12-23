@@ -40,7 +40,7 @@ export const NotificationsPage: React.FC = () => {
           <div className="divide-y divide-slate-100 dark:divide-slate-800/50">
             {notifications.map((n) => {
               const isDanger = n.type === 'cap_exceeded' || n.type === 'cap_100' || n.type === 'overdue';
-              const isWarn = n.type === 'cap_85' || n.type === 'cap_70';
+              const isWarn = n.type === 'cap_85' || n.type === 'cap_70' || n.type === 'due_soon';
               const Icon =
                 n.type === 'payday'
                   ? Calendar

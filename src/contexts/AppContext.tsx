@@ -6,6 +6,8 @@ import {
   updateProfileFieldsLocal,
   type LocalDatabaseState,
 } from '../lib/localDb';
+import { buildDueReminders } from '../lib/dueReminders';
+import { requestNotificationsOnce, syncScheduledReminders } from '../lib/systemNotifications';
 import { computeDashboardSummary, getCurrentMonthKey } from '../lib/calculations';
 import { buildUnifiedLedger, runAccountingAudit } from '../lib/accountingEngine';
 import { getLanguageDir, getTranslations, type TranslationBundle } from '../lib/i18n';
@@ -287,12 +289,46 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, [dbState.profile?.securityPinHash, isPinLocked, autoLockMinutes]);
 
-  // Payday & overdue alerts check once per session after onboarding
+  // Payday, due-soon & overdue alerts: on start, on return to the app, and hourly
   useEffect(() => {
-    if (dbState.profile?.onboardingComplete) {
-      ensurePaydayAndOverdueAlertsLocal();
-    }
+    if (!dbState.profile?.onboardingComplete) return;
+    const check = () => {
+      if (document.visibilityState === 'visible') ensurePaydayAndOverdueAlertsLocal();
+    };
+    check();
+    const timerId = window.setInterval(check, 60 * 60 * 1000);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      window.clearInterval(timerId);
+      document.removeEventListener('visibilitychange', check);
+    };
   }, [dbState.profile?.onboardingComplete]);
+
+  // Android app: ask once for the notification permission, then respect the setting
+  useEffect(() => {
+    if (!dbState.profile?.onboardingComplete || !dbState.profile.notificationsEnabled) return;
+    void requestNotificationsOnce().then((granted) => {
+      if (granted) updateProfileFieldsLocal({ browserNotifications: true });
+    });
+  }, [dbState.profile?.onboardingComplete, dbState.profile?.notificationsEnabled]);
+
+  // Keep the reminders scheduled on the phone in step with the unpaid debts
+  const remindersEnabled = Boolean(
+    dbState.profile?.notificationsEnabled && dbState.profile.browserNotifications
+  );
+  useEffect(() => {
+    const reminders = remindersEnabled
+      ? buildDueReminders(
+          {
+            debts: dbState.debts,
+            monthlyDebts: dbState.monthlyDebts,
+            externalDebts: dbState.externalDebts,
+          },
+          new Date()
+        )
+      : [];
+    void syncScheduledReminders(reminders);
+  }, [remindersEnabled, dbState.debts, dbState.monthlyDebts, dbState.externalDebts]);
 
   const startApp = useCallback(() => {
     setHasStarted(true);

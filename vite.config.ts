@@ -11,6 +11,8 @@ export default defineConfig(({mode}) => {
   const outDir = isAndroid ? 'dist-android' : 'dist';
   return {
     build: {outDir},
+    // The speech worker loads its WASM runtime with dynamic imports.
+    worker: {format: 'es'},
     plugins: [
       react(),
       tailwindcss(),
@@ -116,9 +118,17 @@ export default defineConfig(({mode}) => {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
           if (isAndroid) {
-            // ~185MB of Whisper/OCR files that no screen uses yet.
-            for (const dir of ['models', 'ort', 'tesseract']) {
-              fs.rmSync(path.join(distDir, dir), {recursive: true, force: true});
+            // Receipt OCR is not wired to any screen yet.
+            fs.rmSync(path.join(distDir, 'tesseract'), {recursive: true, force: true});
+            // Whisper loads /ort/*.asyncify.*; drop the other runtimes and the
+            // unused copy the bundler emits next to the worker.
+            for (const dir of ['ort', 'assets']) {
+              const full = path.join(distDir, dir);
+              if (!fs.existsSync(full)) continue;
+              for (const file of fs.readdirSync(full)) {
+                const keep = dir === 'ort' && file.includes('.asyncify.');
+                if (file.startsWith('ort-wasm') && !keep) fs.rmSync(path.join(full, file));
+              }
             }
           }
         },

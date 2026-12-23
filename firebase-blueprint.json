@@ -145,7 +145,7 @@
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "type": { "type": "string", "enum": ["cap_70", "cap_85", "cap_100", "cap_exceeded", "overdue", "payday", "rollover", "system"] },
+        "type": { "type": "string", "enum": ["cap_70", "cap_85", "cap_100", "cap_exceeded", "overdue", "due_soon", "payday", "rollover", "system"] },
         "title": { "type": "string", "minLength": 1, "maxLength": 120 },
         "message": { "type": "string", "minLength": 1, "maxLength": 360 },
         "storeId": { "type": "string", "maxLength": 128 },

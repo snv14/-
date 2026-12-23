@@ -2,7 +2,7 @@ name: Android APK
 
 on:
   push:
-    branches: [main, arena/6bf6bc64-repo]
+    branches: [main, 'arena/**']
     paths-ignore: ['**.md']
   workflow_dispatch:
 
