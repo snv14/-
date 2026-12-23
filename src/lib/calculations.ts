@@ -196,7 +196,7 @@ export function computeDashboardSummary(
   });
 
   // Backwards-compatible summary shape backed 100% by the central accounting engine.
-  // Obligations (unpaid debts) are no longer deducted as actual cash outflows.
+  // netAfterAllDebts deducts unpaid debts too; closingCashBalance stays cash-only.
   return {
     salary: m.salary,
     otherIncome: m.otherIncome,
@@ -224,13 +224,16 @@ export function computeDashboardSummary(
     externalDebtPaymentsFromSalary: m.externalDebtPaymentsFromSalary,
     externalDebtPaymentsFromExternal: m.externalDebtPaymentsFromExternal,
     externalDebtPaymentsTotal: m.externalDebtPaymentsTotal,
-    /** Actual cash outflows funded by salary (cashExpenses + dailyPurchases + storePayments + monthlyDebtPayments + externalDebtPaymentsFromSalary). */
-    totalFormulaDeductions: m.totalCashOutflowsFromSalary,
+    /** Store debts deducted from this month's salary, whether already paid or not. */
+    storeCommitments: m.storeCommitments,
+    monthlyDebtCommitments: m.monthlyDebtCommitments,
+    /** Everything deducted from the salary: expenses, purchases, stores and monthly debts (paid or not). */
+    totalFormulaDeductions: m.totalCommitments,
     totalCashOutflowsAll: m.totalCashOutflowsAll,
     availableFromSalary: roundMoney(
       m.totalCashInflows - m.cashExpenses - m.storePayments
     ),
-    netAfterAllDebts: m.salaryNetCashFlow,
+    netAfterAllDebts: m.remainingAfterCommitments,
     netCashFlowAll: m.netCashFlowAll,
     unpaidObligationsForSalary: m.totalUnpaidObligationsForSalary,
     unpaidObligationsAll: m.totalUnpaidObligationsAll,

@@ -1,4 +1,6 @@
 import { saveFile } from './nativeDevice';
+import { getDueMessage, getDueStage, getDueTitle, listOpenDues } from './dueReminders';
+import { showSystemNotification } from './systemNotifications';
 import {
   formatDZD,
   formatMonthArabic,
@@ -119,14 +121,7 @@ function saveLocalDb(next: LocalDatabaseState): LocalDatabaseState {
 }
 
 export function triggerBrowserNotification(title: string, body: string, enabled: boolean) {
-  if (!enabled || typeof window === 'undefined' || !('Notification' in window)) return;
-  if (Notification.permission === 'granted') {
-    try {
-      new Notification(title, { body, icon: '/pwa-192x192.png', dir: 'rtl', lang: 'ar' });
-    } catch {
-      // Ignore restricted iframe notification error
-    }
-  }
+  if (enabled) showSystemNotification(title, body);
 }
 
 function sortState(state: LocalDatabaseState): LocalDatabaseState {
@@ -215,7 +210,8 @@ function appendCapAlert(
 
   if (!type) return state;
   const dedupeId = `notif-${storeId}-${monthKey}-${levelKey}`;
-  if (state.notifications.some((n) => n.id === dedupeId)) return state;
+  // Going further over the cap must alert every time; lower levels once a month.
+  if (type !== 'cap_exceeded' && state.notifications.some((n) => n.id === dedupeId)) return state;
 
   triggerBrowserNotification(title, message, prefs.browserNotifications);
 
@@ -233,7 +229,7 @@ function appendCapAlert(
         read: false,
         createdAt: new Date().toISOString(),
       },
-      ...state.notifications,
+      ...state.notifications.filter((n) => n.id !== dedupeId),
     ],
   };
 }
@@ -1336,22 +1332,25 @@ export function ensurePaydayAndOverdueAlertsLocal(): void {
     }
   }
 
-  const overdue = state.debts.filter((d) => d.status !== 'paid' && d.dueDate && d.dueDate < todayKey);
-  for (const debt of overdue.slice(0, 5)) {
-    const id = `notif-overdue-${debt.id}-${monthKey}`;
-    if (!existingIds.has(id)) {
-      added.push({
-        id,
-        ownerId: LOCAL_USER_ID,
-        type: 'overdue',
-        title: `دين متأخر السداد: ${debt.storeName}`,
-        message: `الدين رقم #${String(debt.debtNumber).padStart(3, '0')} بمبلغ متبقي ${formatDZD(debt.remainingAmount)} تجاوز تاريخ الاستحقاق (${debt.dueDate}).`,
-        storeId: debt.storeId,
-        dedupeKey: id,
-        read: false,
-        createdAt: now,
-      });
-    }
+  for (const due of listOpenDues(state)) {
+    const kind = getDueStage(due, today);
+    if (!kind) continue;
+    const id = `notif-${kind}-${due.key}-${due.dueDate}`;
+    if (existingIds.has(id)) continue;
+    const isOverdue = kind === 'overdue';
+    added.push({
+      id,
+      ownerId: LOCAL_USER_ID,
+      type: kind,
+      title: (isOverdue ? `دين متأخر السداد: ${due.name}` : getDueTitle(due, todayKey)).slice(0, 120),
+      message: isOverdue
+        ? `المبلغ المتبقي ${formatDZD(due.remaining)} تجاوز تاريخ السداد (${due.dueDate}).`
+        : getDueMessage(due),
+      storeId: due.storeId,
+      dedupeKey: id,
+      read: false,
+      createdAt: now,
+    });
   }
 
   if (added.length > 0) {

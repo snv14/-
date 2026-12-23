@@ -10,12 +10,13 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "assets:offline": "node scripts/fetch-offline-assets.mjs",
-    "android:sync": "vite build --mode android && cap sync android",
+    "android:sync": "npm run assets:offline && vite build --mode android && cap sync android",
     "lint": "tsc --noEmit"
   },
   "dependencies": {
     "@capacitor/android": "^8.7.2",
     "@capacitor/core": "^8.7.2",
+    "@capacitor/local-notifications": "^8.3.2",
     "@fontsource/ibm-plex-sans-arabic": "5.3.1",
     "@fontsource/inter": "5.3.2",
     "@google/genai": "^2.4.0",

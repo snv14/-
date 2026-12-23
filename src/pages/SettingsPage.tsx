@@ -19,6 +19,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
+import { requestSystemNotifications, systemNotificationsSupported } from '../lib/systemNotifications';
 import {
   exportFullJsonBackupLocal,
   importFullJsonBackupLocal,
@@ -124,13 +125,13 @@ export const SettingsPage: React.FC = () => {
   const handleToggleBrowserNotif = async () => {
     if (!profile) return;
     if (!profile.browserNotifications) {
-      if (typeof window === 'undefined' || !('Notification' in window)) {
-        showToast('متصفحك لا يدعم إشعارات النظام.', 'warning');
+      if (!systemNotificationsSupported()) {
+        showToast('جهازك لا يدعم إشعارات النظام.', 'warning');
         return;
       }
-      const perm = await Notification.requestPermission();
-      if (perm !== 'granted') {
-        showToast('لم يتم منح صلاحية إشعارات المتصفح.', 'warning');
+      const granted = await requestSystemNotifications();
+      if (!granted) {
+        showToast('لم يتم منح صلاحية الإشعارات. فعّلها من إعدادات الهاتف.', 'warning');
         return;
       }
     }
@@ -387,7 +388,7 @@ export const SettingsPage: React.FC = () => {
                 إشعارات النظام والمتصفح
               </div>
               <div className="text-xs text-slate-500 dark:text-slate-400">
-                تعمل عند منح صلاحيات المتصفح
+                تجاوز السقف، وقبل موعد السداد بـ24 ساعة وبساعات
               </div>
             </div>
           </div>

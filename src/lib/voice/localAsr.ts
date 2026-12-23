@@ -1,30 +1,9 @@
 /**
- * Fully offline speech-to-text: Whisper (quantized, ONNX) via transformers.js.
- * Model and runtime files are served same-origin from /models and /ort
- * (see scripts/fetch-offline-assets.mjs); nothing ever leaves the device.
+ * Fully offline speech-to-text: Whisper (quantized, ONNX) via transformers.js in
+ * a worker. Nothing ever leaves the device.
  */
-import { pipeline, env } from '@huggingface/transformers';
 import type { Lang } from '../../i18n';
-
-let configured = false;
-let transcriber: Promise<
-  (audio: Float32Array, options: Record<string, unknown>) => Promise<{ text?: string } | string>
-> | null = null;
-
-function configure(): void {
-  if (configured) return;
-  env.allowLocalModels = true;
-  env.allowRemoteModels = false;
-  env.localModelPath = '/models/';
-  // The typing marks the wasm backend optional; it always exists at runtime.
-  const wasm = (env.backends as { onnx: { wasm: { wasmPaths?: string; numThreads?: number } } }).onnx.wasm;
-  wasm.wasmPaths = '/ort/';
-  // No cross-origin isolation in the app shell: force single-threaded WASM.
-  wasm.numThreads = 1;
-  configured = true;
-}
-
-const WHISPER_LANGUAGE: Record<Lang, string> = { ar: 'arabic', fr: 'french', en: 'english' };
+import type { AsrRequest, AsrResponse } from './asr.worker';
 
 /** Decode any browser-recodable audio blob to 16 kHz mono Float32 (Whisper input). */
 async function blobToFloat32(blob: Blob): Promise<Float32Array> {
@@ -47,41 +26,43 @@ async function blobToFloat32(blob: Blob): Promise<Float32Array> {
   }
 }
 
-/**
- * Transcribe an audio blob locally. Resolves to the recognized text
- * (empty string when nothing was recognized). Throws when the model
- * cannot be loaded — callers should fall back or surface an error.
- */
-export async function transcribeLocally(blob: Blob, lang: Lang): Promise<string> {
-  configure();
-  if (!transcriber) {
-    transcriber = pipeline('automatic-speech-recognition', 'whisper-base', {
-      dtype: 'q8',
-      device: 'wasm',
-    }) as Promise<
-      (audio: Float32Array, options: Record<string, unknown>) => Promise<{ text?: string } | string>
-    >;
-  }
-  const fn = await transcriber;
-  const audio = await blobToFloat32(blob);
-  const out = await fn(audio, { language: WHISPER_LANGUAGE[lang], task: 'transcribe' });
-  const text = typeof out === 'string' ? out : (out?.text ?? '');
-  return text.trim();
+let worker: Worker | null = null;
+let nextId = 1;
+
+function getWorker(): Worker {
+  worker ??= new Worker(new URL('./asr.worker.ts', import.meta.url), { type: 'module' });
+  return worker;
 }
 
-/** Warm the model up in the background (called after first successful use). */
-export function prewarmLocalAsr(): void {
-  try {
-    configure();
-    if (!transcriber) {
-      transcriber = pipeline('automatic-speech-recognition', 'whisper-base', {
-        dtype: 'q8',
-        device: 'wasm',
-      }) as Promise<
-        (audio: Float32Array, options: Record<string, unknown>) => Promise<{ text?: string } | string>
-      >;
-    }
-  } catch {
-    // ignore — first real call will retry
-  }
+/**
+ * Transcribe an audio blob locally. Resolves to the recognized text
+ * (empty string when nothing was recognized). Throws when the audio or the
+ * model cannot be loaded.
+ */
+export async function transcribeLocally(blob: Blob, lang: Lang): Promise<string> {
+  const audio = await blobToFloat32(blob);
+  const target = getWorker();
+  const id = nextId++;
+  return new Promise((resolve, reject) => {
+    const cleanup = () => {
+      target.removeEventListener('message', onMessage);
+      target.removeEventListener('error', onError);
+    };
+    const onMessage = ({ data }: MessageEvent<AsrResponse>) => {
+      if (data.id !== id) return;
+      cleanup();
+      if (data.error !== undefined) reject(new Error(data.error));
+      else resolve(data.text ?? '');
+    };
+    const onError = (e: ErrorEvent) => {
+      cleanup();
+      target.terminate();
+      if (worker === target) worker = null;
+      reject(new Error(e.message || 'Speech worker failed to load'));
+    };
+    target.addEventListener('message', onMessage);
+    target.addEventListener('error', onError);
+    const request: AsrRequest = { id, audio, language: lang };
+    target.postMessage(request, [audio.buffer]);
+  });
 }

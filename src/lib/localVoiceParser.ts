@@ -1,35 +1,6 @@
 import { ARABIC_MONTHS } from './constants';
 import type { TransactionType, VoiceParsedDraft } from '../types/finance';
 
-export interface SpeechRecognitionEventLike {
-  results: ArrayLike<{
-    isFinal?: boolean;
-    [index: number]: { transcript: string };
-  }>;
-}
-
-export interface SpeechRecognitionLike {
-  lang: string;
-  interimResults: boolean;
-  continuous?: boolean;
-  maxAlternatives: number;
-  start: () => void;
-  stop: () => void;
-  abort?: () => void;
-  onresult: ((e: SpeechRecognitionEventLike) => void) | null;
-  onerror: ((e: { error: string }) => void) | null;
-  onend: (() => void) | null;
-}
-
-export function getSpeechRecognitionCtor(): (new () => SpeechRecognitionLike) | null {
-  if (typeof window === 'undefined') return null;
-  const win = window as unknown as {
-    SpeechRecognition?: new () => SpeechRecognitionLike;
-    webkitSpeechRecognition?: new () => SpeechRecognitionLike;
-  };
-  return win.SpeechRecognition || win.webkitSpeechRecognition || null;
-}
-
 export function normalizeArabicDigits(input: string): string {
   const eastern = '٠١٢٣٤٥٦٧٨٩';
   const persian = '۰۱۲۳۴۵۶۷۸۹';
@@ -61,16 +32,21 @@ function addDays(isoDate: string, delta: number): string {
   return `${y}-${m}-${day}`;
 }
 
+/** Whole-word match: "خامس" is not "امس", and "الغداء" is not "غدا". */
+function hasDayWord(norm: string, words: string): boolean {
+  return new RegExp(`(?<![\\p{L}\\p{N}])(?:و|ف)?(?:ال|بال|لل|ل|ب)?(?:${words})(?![\\p{L}\\p{N}])`, 'u').test(norm);
+}
+
 export function parseLocalDate(text: string, todayKey: string): string {
   const norm = normalizeArabicText(text);
 
   if (/اول البارح|اول امس|قبل امس|قبل البارح|avant-hier|avant hier/.test(norm)) {
     return addDays(todayKey, -2);
   }
-  if (/البارح|البارحه|لبراح|امس|hier|yesterday/.test(norm)) {
+  if (hasDayWord(norm, 'بارح|بارحه|براح|امس|hier|yesterday')) {
     return addDays(todayKey, -1);
   }
-  if (/غدوه|غدا|غد|بكره|demain|tomorrow/.test(norm)) {
+  if (hasDayWord(norm, 'غدوه|غدوا|غدا|غد|بكره|demain|tomorrow')) {
     return addDays(todayKey, 1);
   }
   if (/اليوم|نهار اليوم|aujourd'hui|aujourd hui|today/.test(norm)) {
@@ -538,22 +514,4 @@ export function parseLocalTransactionVoice(
     rawTranscript: cleaned,
     confidence: amount > 0 ? 0.85 : 0.45,
   };
-}
-
-export function getSpeechErrorArabic(errorCode: string): string {
-  switch (errorCode) {
-    case 'not-allowed':
-    case 'service-not-allowed':
-      return 'يرجى السماح بصلاحية الميكروفون من إعدادات الهاتف أو المتصفح.';
-    case 'no-speech':
-      return 'لم يُلتقط أي صوت. قرّب الهاتف وتحدث بوضوح ثم أعد المحاولة.';
-    case 'audio-capture':
-      return 'تعذّر الوصول إلى ميكروفون الهاتف. تأكد أنه غير مستخدم بتطبيق آخر.';
-    case 'network':
-      return 'خدمة التعرف الصوتي بالمتصفح تتطلب تفعيل حزمة اللغة العربية على الهاتف أو استخدام ميكروفون لوحة المفاتيح أدناه.';
-    case 'aborted':
-      return '';
-    default:
-      return 'لم يتم التقاط صوت واضح. يمكنك إعادة المحاولة أو استخدام ميكروفون لوحة المفاتيح في الخانة أدناه.';
-  }
 }

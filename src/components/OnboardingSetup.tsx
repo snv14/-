@@ -5,6 +5,7 @@ import { UserAvatar } from './UserAvatar';
 import { sha256Hex } from '../lib/calculations';
 import { seedDefaultStoresLocal, upsertInitialProfileLocal } from '../lib/localDb';
 import { useApp } from '../contexts/AppContext';
+import { requestSystemNotifications, systemNotificationsSupported } from '../lib/systemNotifications';
 
 export const OnboardingSetup: React.FC = () => {
   const { theme, showToast } = useApp();
@@ -21,14 +22,14 @@ export const OnboardingSetup: React.FC = () => {
   const [error, setError] = useState('');
 
   const handleRequestBrowserNotif = async () => {
-    if (typeof window === 'undefined' || !('Notification' in window)) {
-      showToast('متصفحك لا يدعم إشعارات النظام.', 'warning');
+    if (!systemNotificationsSupported()) {
+      showToast('جهازك لا يدعم إشعارات النظام.', 'warning');
       return;
     }
-    const perm = await Notification.requestPermission();
-    setBrowserNotifications(perm === 'granted');
-    if (perm === 'granted') {
-      showToast('تم تفعيل إشعارات المتصفح بنجاح.', 'success');
+    const granted = await requestSystemNotifications();
+    setBrowserNotifications(granted);
+    if (granted) {
+      showToast('تم تفعيل إشعارات النظام بنجاح.', 'success');
     }
   };
 
@@ -248,7 +249,7 @@ export const OnboardingSetup: React.FC = () => {
                   onClick={handleRequestBrowserNotif}
                   className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline mt-1 cursor-pointer"
                 >
-                  {browserNotifications ? '✓ إشعارات المتصفح مفعّلة' : 'تفعيل إشعارات النظام في المتصفح (اختياري)'}
+                  {browserNotifications ? '✓ إشعارات النظام مفعّلة' : 'تفعيل إشعارات النظام في المتصفح (اختياري)'}
                 </button>
               </div>
             </label>

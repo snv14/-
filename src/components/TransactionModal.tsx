@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -12,12 +12,8 @@ import {
 import { useApp } from '../contexts/AppContext';
 import { formatDZD, getTodayDateKey, makeSafeId } from '../lib/calculations';
 import { recordCashExpenseLocal, recordDebtPaymentLocal, recordNewDebtLocal } from '../lib/localDb';
-import {
-  getSpeechErrorArabic,
-  getSpeechRecognitionCtor,
-  parseLocalTransactionVoice,
-  type SpeechRecognitionLike,
-} from '../lib/localVoiceParser';
+import { parseLocalTransactionVoice } from '../lib/localVoiceParser';
+import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
 import type { EntryMethod, TransactionType, VoiceParsedDraft } from '../types/finance';
 
 export const TransactionModal: React.FC = () => {
@@ -33,8 +29,6 @@ export const TransactionModal: React.FC = () => {
   const [notes, setNotes] = useState('');
   const [entryMethod, setEntryMethod] = useState<EntryMethod>('manual');
 
-  const [voiceActive, setVoiceActive] = useState(false);
-  const [voiceBusy, setVoiceBusy] = useState(false);
   const [voiceTranscript, setVoiceTranscript] = useState('');
   const [voiceDraftInfo, setVoiceDraftInfo] = useState<VoiceParsedDraft | null>(null);
   const [voiceError, setVoiceError] = useState('');
@@ -43,9 +37,6 @@ export const TransactionModal: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
   const [mutationId, setMutationId] = useState(() => makeSafeId('mut'));
-
-  const speechRecRef = useRef<SpeechRecognitionLike | null>(null);
-  const voiceTranscriptRef = useRef('');
 
   const activeStores = useMemo(() => stores.filter((s) => !s.isArchived), [stores]);
 
@@ -91,18 +82,20 @@ export const TransactionModal: React.FC = () => {
     setMutationId(makeSafeId('mut'));
   }, [txModal.open, txModal.defaultType, txModal.defaultStoreId, txModal.defaultDebtId]);
 
-  // Cleanup speech recognition on unmount / close
+  const voice = useVoiceRecorder({
+    onText: (text) => {
+      setManualTextToParse(text);
+      sendToVoiceParser({ transcript: text });
+    },
+    onError: setVoiceError,
+  });
+  const voiceActive = voice.status === 'recording';
+  const voiceBusy = voice.status === 'transcribing';
+
+  // Release the microphone when the form is closed
   useEffect(() => {
-    return () => {
-      if (speechRecRef.current) {
-        try {
-          speechRecRef.current.stop();
-        } catch {
-          // ignore
-        }
-      }
-    };
-  }, []);
+    if (!txModal.open) voice.cancel();
+  }, [txModal.open, voice.cancel]);
 
   if (!txModal.open) return null;
 
@@ -146,107 +139,13 @@ export const TransactionModal: React.FC = () => {
       return;
     }
     setVoiceError('');
-    setVoiceBusy(true);
-    try {
-      const draft = parseLocalTransactionVoice(
-        cleaned,
-        activeStores.map((s) => s.name),
-        getTodayDateKey()
-      );
-      applyParsedDraft(draft);
-      setManualTextToParse('');
-      voiceTranscriptRef.current = '';
-    } finally {
-      setVoiceBusy(false);
-    }
-  };
-
-  const startVoiceRecording = () => {
-    if (!voiceEnabled) return;
-    setVoiceError('');
-    setVoiceTranscript('');
-    voiceTranscriptRef.current = '';
-
-    const RecCtor = getSpeechRecognitionCtor();
-    if (!RecCtor) {
-      setVoiceError(
-        'هذا المتصفح لا يدعم التسجيل المباشر هنا. اضغط في الخانة أدناه ثم استخدم أيقونة الميكروفون في لوحة مفاتيح هاتفك.'
-      );
-      return;
-    }
-
-    try {
-      const rec = new RecCtor();
-      rec.lang = 'ar-DZ';
-      rec.interimResults = true;
-      rec.maxAlternatives = 1;
-
-      rec.onresult = (e) => {
-        let combined = '';
-        let hasFinal = false;
-        for (let i = 0; i < e.results.length; i++) {
-          const item = e.results[i];
-          const text = item?.[0]?.transcript || '';
-          combined += (combined ? ' ' : '') + text;
-          if (item?.isFinal) hasFinal = true;
-        }
-        const trimmed = combined.trim();
-        if (trimmed) {
-          voiceTranscriptRef.current = trimmed;
-          setVoiceTranscript(trimmed);
-          setManualTextToParse(trimmed);
-          if (hasFinal) {
-            setVoiceActive(false);
-            try {
-              rec.stop();
-            } catch {
-              // ignore
-            }
-            sendToVoiceParser({ transcript: trimmed });
-          }
-        }
-      };
-
-      rec.onerror = (e) => {
-        setVoiceActive(false);
-        const msg = getSpeechErrorArabic(e?.error || '');
-        if (msg) setVoiceError(msg);
-      };
-
-      rec.onend = () => {
-        setVoiceActive(false);
-        const captured = voiceTranscriptRef.current.trim();
-        if (captured) {
-          voiceTranscriptRef.current = '';
-          sendToVoiceParser({ transcript: captured });
-        }
-      };
-
-      speechRecRef.current = rec;
-      setVoiceActive(true);
-      rec.start();
-    } catch {
-      setVoiceActive(false);
-      setVoiceError(
-        'تعذّر تشغيل ميكروفون الهاتف هنا. يمكنك استخدام أيقونة الميكروفون في لوحة مفاتيح هاتفك داخل الخانة أدناه.'
-      );
-    }
-  };
-
-  const stopVoiceRecording = () => {
-    setVoiceActive(false);
-    if (speechRecRef.current) {
-      try {
-        speechRecRef.current.stop();
-      } catch {
-        // ignore
-      }
-    }
-    const captured = voiceTranscriptRef.current.trim();
-    if (captured) {
-      voiceTranscriptRef.current = '';
-      sendToVoiceParser({ transcript: captured });
-    }
+    const draft = parseLocalTransactionVoice(
+      cleaned,
+      activeStores.map((s) => s.name),
+      getTodayDateKey()
+    );
+    applyParsedDraft(draft);
+    setManualTextToParse('');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -379,21 +278,25 @@ export const TransactionModal: React.FC = () => {
               {voiceActive ? (
                 <button
                   type="button"
-                  onClick={stopVoiceRecording}
+                  onClick={voice.stop}
                   className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[12px] font-medium whitespace-nowrap cursor-pointer shrink-0"
                 >
                   <Square className="w-3 h-3 fill-current" />
-                  إيقاف
+                  إيقاف وتحويل
                 </button>
               ) : (
                 <button
                   type="button"
-                  onClick={startVoiceRecording}
+                  onClick={() => {
+                    setVoiceError('');
+                    setVoiceTranscript('');
+                    void voice.start();
+                  }}
                   disabled={voiceBusy}
                   className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[12px] font-medium whitespace-nowrap cursor-pointer disabled:opacity-60 shrink-0"
                 >
                   {voiceBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mic className="w-3.5 h-3.5" />}
-                  {voiceBusy ? 'جاري التحليل...' : 'سجّل'}
+                  {voiceBusy ? 'جاري تحويل الصوت...' : 'سجّل'}
                 </button>
               )}
             </div>
@@ -434,6 +337,14 @@ export const TransactionModal: React.FC = () => {
                     راجع وعدّل الحقول أدناه قبل التأكيد
                   </span>
                 )}
+              </div>
+            )}
+
+            {(voiceActive || voiceBusy) && (
+              <div className="mt-2 text-[11px] text-emerald-800 dark:text-emerald-200">
+                {voiceActive
+                  ? `جاري التسجيل (${voice.seconds} ث من 30) — تكلّم ثم اضغط «إيقاف وتحويل».`
+                  : 'يُحوَّل الصوت إلى نص داخل هاتفك. قد تستغرق المرة الأولى وقتاً أطول.'}
               </div>
             )}
 

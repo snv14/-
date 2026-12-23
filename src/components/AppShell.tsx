@@ -412,7 +412,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
       {/* Main Content Wrapper — offset from persistent sidebar */}
       <div
-        className={`relative z-10 min-h-screen flex flex-col min-w-0 ${
+        // No z-index here: it would trap the pages' dialogs under the sidebar.
+        className={`relative min-h-screen flex flex-col min-w-0 ${
           isRtl
             ? 'pr-[68px] sm:pr-[86px] lg:pr-[104px] print:pr-0'
             : 'pl-[68px] sm:pl-[86px] lg:pl-[104px] print:pl-0'

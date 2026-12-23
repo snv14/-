@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  CreditCard,
   FileText,
   Plus,
   Trash2,
@@ -98,13 +97,11 @@ export const MonthlyDebtsPage: React.FC = () => {
   );
 
   const totals = useMemo(() => {
-    const allAmount = monthDebts.reduce((s, d) => s + d.amount, 0);
     const totalAmount = filteredRows.reduce((s, d) => s + d.amount, 0);
     const totalPaid = filteredRows.reduce((s, d) => s + d.paidAmount, 0);
     const totalRemaining = filteredRows.reduce((s, d) => s + d.remainingAmount, 0);
-    const salaryRemaining = monthSalary - allAmount;
-    return { allAmount, totalAmount, totalPaid, totalRemaining, salaryRemaining };
-  }, [monthDebts, filteredRows, monthSalary]);
+    return { totalAmount, totalPaid, totalRemaining };
+  }, [filteredRows]);
 
   const handleStartAdd = () => {
     setConfirmId(null);
@@ -242,7 +239,7 @@ export const MonthlyDebtsPage: React.FC = () => {
       </div>
 
       {/* Salary & Monthly Debts Summary Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <div className="grid grid-cols-3 gap-2">
         <div className="mockup-card rounded-lg p-2 flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-center sm:text-right min-w-0">
           <Banknote className="text-[#0E8490] dark:text-[#5CD6DB] shrink-0" />
           <div className="min-w-0 w-full">
@@ -275,30 +272,6 @@ export const MonthlyDebtsPage: React.FC = () => {
             </div>
             <div className="font-display text-[12px] font-medium text-emerald-700 dark:text-emerald-300 num-tabular truncate">
               {formatDZD(totals.totalPaid)}
-            </div>
-          </div>
-        </div>
-
-        <div className="mockup-card rounded-lg p-2 flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-center sm:text-start min-w-0">
-          <CreditCard
-            className={`shrink-0 ${
-              totals.salaryRemaining >= 0
-                ? 'text-emerald-700 dark:text-emerald-300'
-                : 'text-rose-600 dark:text-rose-300'
-            }`}
-          />
-          <div className="min-w-0 w-full">
-            <div className="text-[11px] font-light text-[#4C7E8A] dark:text-[#98CAD2] truncate">
-              {tr('المتبقي من الراتب')}
-            </div>
-            <div
-              className={`font-display text-[12px] font-medium num-tabular truncate ${
-                totals.salaryRemaining >= 0
-                  ? 'text-emerald-700 dark:text-emerald-300'
-                  : 'text-rose-600 dark:text-rose-300'
-              }`}
-            >
-              {formatDZD(totals.salaryRemaining)}
             </div>
           </div>
         </div>
