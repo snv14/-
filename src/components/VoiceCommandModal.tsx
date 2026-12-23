@@ -47,9 +47,6 @@ const PAGE_ACTION: Partial<Record<AppPage, VoiceAction>> = {
   'external-debts': 'external_debt',
 };
 
-// Inline: the app's global icon rule would shrink it.
-const BIG_ICON = { width: 52, height: 52 };
-
 const FIELD =
   'w-full px-3.5 py-3 rounded-xl bg-white dark:bg-[#0A1626] border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white';
 const LABEL = 'block text-xs font-medium text-slate-700 dark:text-slate-200 mb-1.5';
@@ -343,11 +340,11 @@ const VoiceCommandScreen: React.FC = () => {
                 }`}
               >
                 {busy ? (
-                  <Loader2 className="animate-spin" style={BIG_ICON} />
+                  <Loader2 className="icon-voice animate-spin" />
                 ) : recording ? (
-                  <Square className="fill-current" style={BIG_ICON} />
+                  <Square className="icon-voice" />
                 ) : (
-                  <Mic style={BIG_ICON} />
+                  <Mic className="icon-voice" />
                 )}
               </button>
               <div aria-live="polite" className="mt-5 text-[15px] font-medium text-[#0B3B46] dark:text-white">
