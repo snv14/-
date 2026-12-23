@@ -95,9 +95,18 @@ npm run dev
 | `npm run build` | بناء النسخة الإنتاجية إلى `dist/` |
 | `npm run start` | تشغيل نسخة الإنتاج عبر `server.ts` |
 | `npm run preview` | معاينة البناء الإنتاجي |
+| `npm run android:sync` | بناء الواجهة ونسخها إلى مشروع أندرويد في `android/` |
 | `npm run lint` | فحص TypeScript (`tsc --noEmit`) |
 | `npm run clean` | حذف `dist/` و `server.js` |
 | `npm run assets:offline` | نسخ ملفات Whisper/ORT/Tesseract من `node_modules` إلى `public/` |
+
+## تطبيق أندرويد (APK)
+
+رابط التحميل المباشر: [mizaniyati.apk](https://github.com/snv14/-/releases/download/android-latest/mizaniyati.apk)
+
+يُبنى تلقائياً عبر GitHub Actions (`.github/workflows/android-apk.yml`) عند كل دفع إلى `main`.
+لتثبيت التحديثات فوق النسخة السابقة دون حذفها، أضف مفتاح توقيع دائماً في أسرار المستودع:
+`ANDROID_KEYSTORE_BASE64` و`ANDROID_KEYSTORE_PASSWORD` و`ANDROID_KEY_ALIAS`.
 
 ## متغيرات البيئة
 
