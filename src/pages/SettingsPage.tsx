@@ -571,9 +571,15 @@ export const SettingsPage: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => {
-              exportFullJsonBackupLocal();
-              showToast('تم تحميل نسخة احتياطية JSON بنجاح.', 'success');
+            onClick={async () => {
+              try {
+                if (await exportFullJsonBackupLocal()) {
+                  showToast('تم تحميل نسخة احتياطية JSON بنجاح.', 'success');
+                }
+              } catch (err) {
+                console.error(err);
+                showToast('تعذّر حفظ الملف، يرجى المحاولة مرة أخرى.', 'error');
+              }
             }}
             className="w-full py-2 rounded-lg bg-slate-100 dark:bg-slate-800/70 hover:bg-slate-200 dark:hover:bg-slate-700/70 text-slate-900 dark:text-white font-display font-medium text-[12px] flex items-center justify-center gap-1.5 cursor-pointer"
           >

@@ -113,9 +113,15 @@ export const StoresPage: React.FC = () => {
     }
   };
 
-  const handleBackupExport = () => {
-    exportFullJsonBackupLocal();
-    showToast('تم تحميل النسخة الاحتياطية بنجاح.', 'success');
+  const handleBackupExport = async () => {
+    try {
+      if (await exportFullJsonBackupLocal()) {
+        showToast('تم تحميل النسخة الاحتياطية بنجاح.', 'success');
+      }
+    } catch (err) {
+      console.error(err);
+      showToast('تعذّر حفظ الملف، يرجى المحاولة مرة أخرى.', 'error');
+    }
   };
 
   const handleBackupImport = async (e: React.ChangeEvent<HTMLInputElement>) => {

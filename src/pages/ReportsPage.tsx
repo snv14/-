@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, FileSpreadsheet, FileText, Printer, ShieldCheck } from 'lucide-react';
-import * as XLSX from 'xlsx';
+import { downloadExcel, recordsToRows } from '../lib/excel';
 import {
   Bar,
   BarChart,
@@ -174,7 +174,7 @@ export const ReportsPage: React.FC = () => {
       .sort((a, b) => b.totalDebts - a.totalDebts);
   }, [stores, scopedTransactions, storeFilter]);
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     try {
       const txRows = scopedTransactions.map((t) => ({
         المعرف: t.id,
@@ -211,15 +211,24 @@ export const ReportsPage: React.FC = () => {
         الحالة: d.status === 'paid' ? 'مسدد' : d.status === 'partial' ? 'سداد جزئي' : 'غير مسدد',
       }));
 
-      const wb = XLSX.utils.book_new();
-      const ws1 = XLSX.utils.json_to_sheet(txRows.length > 0 ? txRows : [{ رسالة: 'لا توجد عمليات في هذه الفترة' }]);
-      const ws2 = XLSX.utils.json_to_sheet(debtRows.length > 0 ? debtRows : [{ رسالة: 'لا توجد ديون مسجلة' }]);
-      const ws3 = XLSX.utils.json_to_sheet(extRows.length > 0 ? extRows : [{ رسالة: 'لا توجد ديون خارجية مسجلة' }]);
-      XLSX.utils.book_append_sheet(wb, ws1, 'العمليات');
-      XLSX.utils.book_append_sheet(wb, ws2, 'بطاقات الديون');
-      XLSX.utils.book_append_sheet(wb, ws3, 'الديون الخارجية');
-      XLSX.writeFile(wb, `mizaniyati-report-${today}.xlsx`);
-      showToast('تم تصدير تقرير Excel بنجاح.', 'success');
+      const saved = await downloadExcel(
+        [
+          {
+            name: 'العمليات',
+            rows: recordsToRows(txRows.length > 0 ? txRows : [{ رسالة: 'لا توجد عمليات في هذه الفترة' }]),
+          },
+          {
+            name: 'بطاقات الديون',
+            rows: recordsToRows(debtRows.length > 0 ? debtRows : [{ رسالة: 'لا توجد ديون مسجلة' }]),
+          },
+          {
+            name: 'الديون الخارجية',
+            rows: recordsToRows(extRows.length > 0 ? extRows : [{ رسالة: 'لا توجد ديون خارجية مسجلة' }]),
+          },
+        ],
+        `mizaniyati-report-${today}.xlsx`
+      );
+      if (saved) showToast('تم تصدير تقرير Excel بنجاح.', 'success');
     } catch (err) {
       console.error(err);
       showToast('تعذّر تصدير ملف Excel.', 'error');

@@ -1,0 +1,93 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main, arena/6bf6bc64-repo]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run android:sync
+
+      # Optional: a permanent signing key, so new versions install over old ones.
+      - name: Load signing key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No ANDROID_KEYSTORE_BASE64 secret: signing with a temporary key."
+          fi
+
+      - name: Build APK
+        working-directory: android
+        env:
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          if ! ./gradlew assembleRelease --no-daemon 2>&1 | tee "$RUNNER_TEMP/gradle.log"; then
+            echo "::error title=Gradle::$(grep -E 'error:|wrong|FAILURE|^> |Could not' -A2 "$RUNNER_TEMP/gradle.log" | head -40 | tr '\n' '|')"
+            exit 1
+          fi
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/mizaniyati.apk"
+
+      - name: Verify APK
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs mizaniyati.apk
+          info=$("$tools/aapt2" dump badging mizaniyati.apk | grep -E "^package|dkVersion" | tr '\n' ' ')
+          echo "::notice title=APK::$info size=$(stat -c %s mizaniyati.apk)"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Smoke test on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          script: ./scripts/android-smoke.sh mizaniyati.apk
+
+      - name: Publish download link
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum mizaniyati.apk
+          if ! gh release view android-latest >/dev/null 2>&1; then
+            gh release create android-latest --target "$GITHUB_SHA" \
+              --title "ميزانيتي — تطبيق أندرويد" \
+              --notes "حمّل ملف mizaniyati.apk وافتحه على هاتف أندرويد 7 أو أحدث. صدّر نسخة احتياطية من بياناتك قبل كل تحديث."
+          fi
+          gh release upload android-latest mizaniyati.apk --clobber

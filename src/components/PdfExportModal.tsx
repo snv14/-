@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { printPage } from '../lib/nativeDevice';
 import { Eye, FileText, Info, Printer, SlidersHorizontal, X } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import {
@@ -144,8 +145,13 @@ export const PdfExportModal: React.FC<PdfExportModalProps> = ({
     };
 
     window.addEventListener('afterprint', cleanup);
-    window.setTimeout(() => {
-      window.print();
+    window.setTimeout(async () => {
+      try {
+        await printPage();
+      } catch (err) {
+        console.error(err);
+        showToast('تعذّر فتح نافذة الطباعة.', 'error');
+      }
       // Safety cleanup in case browser doesn't fire afterprint in iframe
       window.setTimeout(cleanup, 1500);
     }, 80);

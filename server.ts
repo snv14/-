@@ -18,6 +18,11 @@ app.use(express.json({ limit: '10mb' }));
 // which skips its public-dir middleware and would 404 these files.
 for (const dir of ['models', 'ort', 'tesseract']) {
   app.use(`/${dir}`, express.static(path.resolve(process.cwd(), 'public', dir), { maxAge: '7d' }));
+  // A missing asset must be a real 404: falling through to index.html would let
+  // the service worker cache an HTML page as a model/WASM file.
+  app.use(`/${dir}`, (_req, res) => {
+    res.sendStatus(404);
+  });
 }
 
 // Health check endpoint

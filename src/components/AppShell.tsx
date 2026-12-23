@@ -167,9 +167,15 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     setQuickOpen(false);
   };
 
-  const handleBackup = () => {
-    exportFullJsonBackupLocal();
-    showToast('تم تحميل النسخة الاحتياطية بنجاح.', 'success');
+  const handleBackup = async () => {
+    try {
+      if (await exportFullJsonBackupLocal()) {
+        showToast('تم تحميل النسخة الاحتياطية بنجاح.', 'success');
+      }
+    } catch (err) {
+      console.error(err);
+      showToast('تعذّر حفظ الملف، يرجى المحاولة مرة أخرى.', 'error');
+    }
     setQuickOpen(false);
   };
 

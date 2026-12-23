@@ -56,7 +56,7 @@
 | الواجهة | React 19 + TypeScript + Vite 8 |
 | التنسيق | Tailwind CSS 4 + Lucide icons |
 | الرسوم | Recharts |
-| التصدير | xlsx (Excel) |
+| التصدير | write-excel-file (Excel) |
 | الخطوط | IBM Plex Sans Arabic + Inter (محلية عبر `@fontsource`) |
 | الصوت المحلي | `@huggingface/transformers` + `sts-whisper-base` (Whisper base ONNX) |
 | OCR المحلي | `tesseract.js` v7 + بيانات `ara` / `fra` / `eng` |
