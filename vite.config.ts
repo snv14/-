@@ -5,12 +5,19 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
-export default defineConfig(() => {
+// `vite build --mode android` produces the web bundle packaged inside the APK.
+export default defineConfig(({mode}) => {
+  const isAndroid = mode === 'android';
+  const outDir = isAndroid ? 'dist-android' : 'dist';
   return {
+    build: {outDir},
     plugins: [
       react(),
       tailwindcss(),
       VitePWA({
+        // The APK already ships every file; a service worker would serve stale
+        // screens after an app update.
+        disable: isAndroid,
         registerType: 'autoUpdate',
         includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
         manifest: {
@@ -57,7 +64,9 @@ export default defineConfig(() => {
           runtimeCaching: [
             {
               // Same-origin offline assets: Whisper model, onnxruntime WASM, OCR data.
-              urlPattern: /^\/(models|ort|tesseract)\/.*/i,
+              // Match on pathname: Workbox tests RegExp patterns against the full URL.
+              urlPattern: ({url, sameOrigin}) =>
+                sameOrigin && /^\/(models|ort|tesseract)\//i.test(url.pathname),
               handler: 'CacheFirst',
               options: {
                 cacheName: 'offline-assets-cache',
@@ -100,11 +109,17 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distDir = path.resolve(import.meta.dirname, outDir);
+          const srcAssets = path.resolve(import.meta.dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          }
+          if (isAndroid) {
+            // ~185MB of Whisper/OCR files that no screen uses yet.
+            for (const dir of ['models', 'ort', 'tesseract']) {
+              fs.rmSync(path.join(distDir, dir), {recursive: true, force: true});
+            }
           }
         },
       },
@@ -117,7 +132,7 @@ export default defineConfig(() => {
     resolve: {
       dedupe: ['react', 'react-dom'],
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(import.meta.dirname, '.'),
       },
     },
     server: {

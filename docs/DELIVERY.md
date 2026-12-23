@@ -69,7 +69,7 @@
 | `@fontsource/ibm-plex-sans-arabic` | 5.3.1 | OFL-1.1 | خط عربي محلي |
 | `@fontsource/inter` | 5.3.2 | OFL-1.1 | خط لاتيني محلي |
 
-الحزم الأساسية (React 19, Vite 8, Tailwind 4, recharts, xlsx, lucide-react, Express…) موجودة مسبقاً.
+الحزم الأساسية (React 19, Vite 8, Tailwind 4, recharts, write-excel-file, lucide-react, Express…) موجودة مسبقاً.
 
 ## 5. التكلفة
 

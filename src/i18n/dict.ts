@@ -579,6 +579,8 @@ export const DICT: Record<string, [string, string]> = {
   "سداد الفترة": ["Paiements de la période", "Payments of the period"],
   "الرصيد المتبقي الكلي": ["Solde restant total", "Total remaining balance"],
   "لا توجد محلات لعرضها.": ["Aucun magasin à afficher.", "No stores to display."],
+  "تعذّر حفظ الملف، يرجى المحاولة مرة أخرى.": ["Impossible d’enregistrer le fichier, veuillez réessayer.", "Could not save the file, please try again."],
+  "تعذّر فتح نافذة الطباعة.": ["Impossible d’ouvrir la fenêtre d’impression.", "Could not open the print dialog."],
   "تصدير Excel (.xlsx)": ["Exporter en Excel (.xlsx)", "Export to Excel (.xlsx)"],
   "تصدير PDF (شامل)": ["Exporter en PDF (complet)", "Export to PDF (complete)"],
   "طباعة تقرير الديون": ["Imprimer le rapport des dettes", "Print the debts report"],

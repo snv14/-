@@ -35,7 +35,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import * as XLSX from 'xlsx';
+import { downloadExcel } from '../lib/excel';
+import { printPage, saveFile } from '../lib/nativeDevice';
 import { useApp } from '../contexts/AppContext';
 import {
   formatDZD,
@@ -616,7 +617,7 @@ export const DailyLogPage: React.FC = () => {
   };
 
   // --- Exports & Print ---
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     if (filteredPurchases.length === 0) {
       showToast('لا توجد مشتريات لتصديرها في النطاق الحالي.', 'warning');
       return;
@@ -626,16 +627,19 @@ export const DailyLogPage: React.FC = () => {
       ...filteredPurchases.map((p, i) => [i + 1, p.date, p.amount]),
       ['', 'المجموع الكلي', totals.filteredTotal],
     ];
-    const ws = XLSX.utils.aoa_to_sheet(rows);
-    ws['!cols'] = [{ wch: 6 }, { wch: 16 }, { wch: 18 }];
-    const wb = XLSX.utils.book_new();
-    wb.Workbook = { Views: [{ RTL: true }] };
-    XLSX.utils.book_append_sheet(wb, ws, 'المشتريات اليومية');
-    XLSX.writeFile(wb, `daily-purchases-${getTodayDateKey()}.xlsx`);
-    showToast('تم تصدير ملف Excel (.xlsx) بنجاح.', 'success');
+    try {
+      const saved = await downloadExcel(
+        [{ name: 'المشتريات اليومية', rows, widths: [6, 16, 18], rightToLeft: true }],
+        `daily-purchases-${getTodayDateKey()}.xlsx`
+      );
+      if (saved) showToast('تم تصدير ملف Excel (.xlsx) بنجاح.', 'success');
+    } catch (err) {
+      console.error(err);
+      showToast('تعذّر تصدير ملف Excel.', 'error');
+    }
   };
 
-  const handleExportCsv = () => {
+  const handleExportCsv = async () => {
     if (filteredPurchases.length === 0) {
       showToast('لا توجد مشتريات لتصديرها في النطاق الحالي.', 'warning');
       return;
@@ -648,13 +652,14 @@ export const DailyLogPage: React.FC = () => {
     const blob = new Blob([`\uFEFF${lines.join('\n')}`], {
       type: 'text/csv;charset=utf-8;',
     });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `daily-purchases-${getTodayDateKey()}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast('تم تصدير ملف CSV بنجاح.', 'success');
+    try {
+      if (await saveFile(blob, `daily-purchases-${getTodayDateKey()}.csv`)) {
+        showToast('تم تصدير ملف CSV بنجاح.', 'success');
+      }
+    } catch (err) {
+      console.error(err);
+      showToast('تعذّر حفظ الملف، يرجى المحاولة مرة أخرى.', 'error');
+    }
   };
 
   const handlePrintPdf = () => {
@@ -665,8 +670,13 @@ export const DailyLogPage: React.FC = () => {
       setIsPrinting(false);
     };
     window.addEventListener('afterprint', cleanup, { once: true });
-    window.setTimeout(() => {
-      window.print();
+    window.setTimeout(async () => {
+      try {
+        await printPage();
+      } catch (err) {
+        console.error(err);
+        showToast('تعذّر فتح نافذة الطباعة.', 'error');
+      }
       window.setTimeout(cleanup, 1200);
     }, 120);
   };

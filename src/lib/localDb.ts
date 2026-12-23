@@ -1,3 +1,4 @@
+import { saveFile } from './nativeDevice';
 import {
   formatDZD,
   formatMonthArabic,
@@ -1371,7 +1372,8 @@ export function submitContactMessageLocal(subject: string, message: string): voi
   saveLocalDb(sortState({ ...state, contactMessages: [msg, ...state.contactMessages] }));
 }
 
-export function exportFullJsonBackupLocal() {
+/** Resolves to false when the user cancels the Android save dialog. */
+export async function exportFullJsonBackupLocal(): Promise<boolean> {
   const state = loadLocalDb();
   const blob = new Blob(
     [
@@ -1388,12 +1390,7 @@ export function exportFullJsonBackupLocal() {
     ],
     { type: 'application/json;charset=utf-8' }
   );
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `mizaniyati-backup-${getTodayDateKey()}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
+  return saveFile(blob, `mizaniyati-backup-${getTodayDateKey()}.json`);
 }
 
 export function importFullJsonBackupLocal(rawJson: string): void {
