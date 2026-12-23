@@ -1,5 +1,4 @@
 import { ARABIC_MONTHS } from './constants';
-import type { TransactionType, VoiceParsedDraft } from '../types/finance';
 
 export function normalizeArabicDigits(input: string): string {
   const eastern = '٠١٢٣٤٥٦٧٨٩';
@@ -145,7 +144,7 @@ function parseLiteralNumberToken(raw: string): number {
   return Number.isFinite(val) ? val : 0;
 }
 
-const ARABIC_WORD_VALUES: Record<string, number> = {
+export const ARABIC_WORD_VALUES: Record<string, number> = {
   واحد: 1, واحده: 1,
   اثنين: 2, اثنان: 2, اتنين: 2, تنين: 2, زوج: 2, زوز: 2,
   ثلاث: 3, ثلاثه: 3, تلات: 3, تلاته: 3, تلت: 3,
@@ -440,78 +439,4 @@ export function parseLocalDateAndAmount(
   const date = parseLocalDate(text, todayKey);
   const amount = parseLocalAmount(text);
   return { date, amount: Number.isFinite(amount) && amount > 0 ? amount : 0 };
-}
-
-export function detectLocalTransactionType(text: string): TransactionType {
-  const norm = normalizeArabicText(text);
-  if (
-    /\b(سددت|سدد|تسديد|سداد|خلصت|خلص|دفعت|دفع|دفعه|رديت|رجعت|عطيت|مديت|بايي|paye|paid)\b/.test(
-      norm
-    )
-  ) {
-    return 'payment';
-  }
-  if (
-    /\b(كاش|نقدا|نقد|مصروف|مصاريف|فاتوره|كهرباء|ضو|تريسيتي|ماء|غاز|نقل|طاكسي|بنزين|مازوط|كراء|ايجار|انترنت|فليكسي|cash)\b/.test(
-      norm
-    )
-  ) {
-    return 'cash_expense';
-  }
-  return 'debt';
-}
-
-export function matchStoreNameLocally(text: string, storeNames: string[]): string {
-  if (!storeNames.length) return '';
-  const normText = normalizeArabicText(text);
-
-  const stripDefinite = (w: string) => w.replace(/^ال/, '');
-  let best = '';
-  let bestScore = 0;
-
-  for (const name of storeNames) {
-    const normName = normalizeArabicText(name);
-    if (!normName) continue;
-    if (normText.includes(normName)) {
-      if (normName.length > bestScore) {
-        best = name;
-        bestScore = normName.length + 10;
-      }
-      continue;
-    }
-    const bareName = normName
-      .split(' ')
-      .map(stripDefinite)
-      .filter((w) => w.length >= 2);
-    for (const token of bareName) {
-      if (normText.includes(token) && token.length > bestScore) {
-        best = name;
-        bestScore = token.length;
-      }
-    }
-  }
-
-  return best;
-}
-
-export function parseLocalTransactionVoice(
-  transcript: string,
-  storeNames: string[],
-  todayKey: string
-): VoiceParsedDraft {
-  const cleaned = transcript.trim();
-  const type = detectLocalTransactionType(cleaned);
-  const { date, amount } = parseLocalDateAndAmount(cleaned, todayKey);
-  const storeName = matchStoreNameLocally(cleaned, storeNames);
-
-  return {
-    type,
-    amount,
-    date,
-    storeName,
-    description: cleaned.slice(0, 120),
-    notes: '',
-    rawTranscript: cleaned,
-    confidence: amount > 0 ? 0.85 : 0.45,
-  };
 }

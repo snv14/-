@@ -1,23 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  AlertCircle,
-  CheckCircle2,
-  Loader2,
-  Mic,
-  MicOff,
-  Sparkles,
-  Square,
-  X,
-} from 'lucide-react';
+import { Mic, X } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { formatDZD, getTodayDateKey, makeSafeId } from '../lib/calculations';
 import { recordCashExpenseLocal, recordDebtPaymentLocal, recordNewDebtLocal } from '../lib/localDb';
-import { parseLocalTransactionVoice } from '../lib/localVoiceParser';
-import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
-import type { EntryMethod, TransactionType, VoiceParsedDraft } from '../types/finance';
+import type { TransactionType } from '../types/finance';
 
 export const TransactionModal: React.FC = () => {
-  const { profile, stores, debts, txModal, closeTxModal, voiceEnabled, showToast } = useApp();
+  const { profile, stores, debts, txModal, closeTxModal, openVoice, voiceEnabled, showToast } = useApp();
 
   const [type, setType] = useState<TransactionType>('debt');
   const [storeId, setStoreId] = useState('');
@@ -27,12 +16,7 @@ export const TransactionModal: React.FC = () => {
   const [dueDate, setDueDate] = useState('');
   const [description, setDescription] = useState('');
   const [notes, setNotes] = useState('');
-  const [entryMethod, setEntryMethod] = useState<EntryMethod>('manual');
 
-  const [voiceTranscript, setVoiceTranscript] = useState('');
-  const [voiceDraftInfo, setVoiceDraftInfo] = useState<VoiceParsedDraft | null>(null);
-  const [voiceError, setVoiceError] = useState('');
-  const [manualTextToParse, setManualTextToParse] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
@@ -73,80 +57,11 @@ export const TransactionModal: React.FC = () => {
     setDueDate('');
     setDescription('');
     setNotes('');
-    setEntryMethod('manual');
-    setVoiceTranscript('');
-    setVoiceDraftInfo(null);
-    setVoiceError('');
-    setManualTextToParse('');
     setFormError('');
     setMutationId(makeSafeId('mut'));
   }, [txModal.open, txModal.defaultType, txModal.defaultStoreId, txModal.defaultDebtId]);
 
-  const voice = useVoiceRecorder({
-    onText: (text) => {
-      setManualTextToParse(text);
-      sendToVoiceParser({ transcript: text });
-    },
-    onError: setVoiceError,
-  });
-  const voiceActive = voice.status === 'recording';
-  const voiceBusy = voice.status === 'transcribing';
-
-  // Release the microphone when the form is closed
-  useEffect(() => {
-    if (!txModal.open) voice.cancel();
-  }, [txModal.open, voice.cancel]);
-
   if (!txModal.open) return null;
-
-  const applyParsedDraft = (draft: VoiceParsedDraft) => {
-    setVoiceDraftInfo(draft);
-    setVoiceTranscript(draft.rawTranscript);
-    if (draft.type === 'debt' || draft.type === 'payment' || draft.type === 'cash_expense') {
-      setType(draft.type);
-    }
-    if (draft.amount > 0) {
-      setAmount(String(Math.round(draft.amount)));
-    }
-    if (draft.date && /^\d{4}-\d{2}-\d{2}$/.test(draft.date)) {
-      setDate(draft.date);
-    }
-    if (draft.description) setDescription(draft.description);
-    if (draft.notes) setNotes(draft.notes);
-    setEntryMethod('voice');
-
-    // Match closest store name
-    if (draft.storeName && activeStores.length > 0) {
-      const normalized = draft.storeName.trim().toLowerCase();
-      const matched =
-        activeStores.find((s) => s.name.toLowerCase() === normalized) ||
-        activeStores.find((s) => s.name.toLowerCase().includes(normalized) || normalized.includes(s.name.toLowerCase()));
-      if (matched) {
-        setStoreId(matched.id);
-        if (draft.type === 'payment') {
-          const firstOpen = debts.find((d) => d.storeId === matched.id && d.status !== 'paid');
-          if (firstOpen) setDebtId(firstOpen.id);
-        }
-      }
-    }
-    showToast('تم تحويل الصوت إلى نموذج قابل للتعديل — راجع البيانات ثم أكد الحفظ.', 'info');
-  };
-
-  const sendToVoiceParser = (payload: { transcript: string }) => {
-    const cleaned = payload.transcript.trim();
-    if (!cleaned) {
-      setVoiceError('يرجى نطق أو كتابة الجملة أولاً.');
-      return;
-    }
-    setVoiceError('');
-    const draft = parseLocalTransactionVoice(
-      cleaned,
-      activeStores.map((s) => s.name),
-      getTodayDateKey()
-    );
-    applyParsedDraft(draft);
-    setManualTextToParse('');
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -178,7 +93,7 @@ export const TransactionModal: React.FC = () => {
           description: description || `دين جديد - ${selectedStore.name}`,
           notes,
           dueDate,
-          entryMethod,
+          entryMethod: 'manual',
           nextDebtNumber,
           clientMutationId: mutationId,
         });
@@ -200,7 +115,7 @@ export const TransactionModal: React.FC = () => {
           date,
           description,
           notes,
-          entryMethod,
+          entryMethod: 'manual',
           clientMutationId: mutationId,
         });
         showToast(
@@ -217,7 +132,7 @@ export const TransactionModal: React.FC = () => {
           notes,
           storeId: selectedStore?.id ?? '',
           storeName: selectedStore?.name ?? 'مصروف نقدي',
-          entryMethod,
+          entryMethod: 'manual',
           clientMutationId: mutationId,
         });
         showToast(`تم تسجيل مصروف نقدي (${formatDZD(amt)}) بنجاح.`, 'success');
@@ -257,104 +172,15 @@ export const TransactionModal: React.FC = () => {
         </div>
 
         <div className="p-5 space-y-5">
-          {/* Voice Recording Panel (Phone-Native, Local Without Internet) */}
           {voiceEnabled && (
-          <div className="p-2.5 rounded-lg bg-gradient-to-l from-emerald-50 to-teal-50/60 dark:from-emerald-950/50 dark:to-teal-950/40 border border-emerald-200/80 dark:border-emerald-800/50">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${voiceActive ? 'bg-red-500 text-white' : 'bg-emerald-600 text-white'}`}>
-                  {voiceActive ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
-                </div>
-                <div className="min-w-0">
-                  <div className="font-display font-medium text-[13px] text-emerald-950 dark:text-emerald-100 truncate">
-                    التسجيل الصوتي من الهاتف (بدون إنترنت)
-                  </div>
-                  <div className="text-[11px] text-emerald-800/80 dark:text-emerald-300/80 truncate">
-                    مثال: "ديت من عند الخضر 1500 دج اليوم" أو "سددت 2000 للخضر"
-                  </div>
-                </div>
-              </div>
-
-              {voiceActive ? (
-                <button
-                  type="button"
-                  onClick={voice.stop}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[12px] font-medium whitespace-nowrap cursor-pointer shrink-0"
-                >
-                  <Square className="w-3 h-3 fill-current" />
-                  إيقاف وتحويل
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setVoiceError('');
-                    setVoiceTranscript('');
-                    void voice.start();
-                  }}
-                  disabled={voiceBusy}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[12px] font-medium whitespace-nowrap cursor-pointer disabled:opacity-60 shrink-0"
-                >
-                  {voiceBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mic className="w-3.5 h-3.5" />}
-                  {voiceBusy ? 'جاري تحويل الصوت...' : 'سجّل'}
-                </button>
-              )}
-            </div>
-
-            {/* Quick text / phone keyboard dictation input */}
-            <div className="mt-2 flex gap-2">
-              <input
-                type="text"
-                value={manualTextToParse}
-                onChange={(e) => setManualTextToParse(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && manualTextToParse.trim()) {
-                    e.preventDefault();
-                    sendToVoiceParser({ transcript: manualTextToParse.trim() });
-                  }
-                }}
-                placeholder="أو استخدم ميكروفون لوحة المفاتيح / اكتب الجملة..."
-                className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0A1626] border border-emerald-200/80 dark:border-slate-700 text-[12px] text-slate-900 dark:text-white"
-              />
-              <button
-                type="button"
-                disabled={voiceBusy || !manualTextToParse.trim()}
-                onClick={() => sendToVoiceParser({ transcript: manualTextToParse.trim() })}
-                className="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-[12px] font-medium whitespace-nowrap cursor-pointer disabled:opacity-50 inline-flex items-center gap-1 shrink-0"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                تحليل
-              </button>
-            </div>
-
-            {voiceTranscript && (
-              <div className="mt-2.5 p-2.5 rounded-xl bg-white/80 dark:bg-[#0A1626]/80 text-xs text-slate-700 dark:text-slate-200">
-                <span className="font-bold text-emerald-700 dark:text-emerald-300">النص المسموع: </span>
-                {voiceTranscript}
-                {voiceDraftInfo && (
-                  <span className="inline-flex items-center gap-1 mr-2 text-[11px] text-emerald-600 dark:text-emerald-400">
-                    <CheckCircle2 className="w-3 h-3" />
-                    راجع وعدّل الحقول أدناه قبل التأكيد
-                  </span>
-                )}
-              </div>
-            )}
-
-            {(voiceActive || voiceBusy) && (
-              <div className="mt-2 text-[11px] text-emerald-800 dark:text-emerald-200">
-                {voiceActive
-                  ? `جاري التسجيل (${voice.seconds} ث من 30) — تكلّم ثم اضغط «إيقاف وتحويل».`
-                  : 'يُحوَّل الصوت إلى نص داخل هاتفك. قد تستغرق المرة الأولى وقتاً أطول.'}
-              </div>
-            )}
-
-            {voiceError && (
-              <div className="mt-2.5 flex items-start gap-2 text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/50 p-2.5 rounded-xl">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{voiceError}</span>
-              </div>
-            )}
-          </div>
+            <button
+              type="button"
+              onClick={openVoice}
+              className="w-full py-3 rounded-2xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-sm font-medium flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Mic className="w-4 h-4" />
+              سجّل بالصوت بدل الكتابة
+            </button>
           )}
 
           {/* Transaction Type Tabs */}
@@ -533,8 +359,7 @@ export const TransactionModal: React.FC = () => {
               />
             </div>
 
-            <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-              <span>طريقة الإدخال: {entryMethod === 'voice' ? '🎤 صوتي (قابل للتعديل)' : '⌨️ يدوي'}</span>
+            <div className="text-xs text-slate-500 dark:text-slate-400">
               {type === 'debt' && selectedStore && selectedStore.debtCap > 0 && Number(amount) > 0 && (
                 <span>
                   الرصيد بعد العملية: <strong className="num-tabular">{formatDZD(selectedStore.remainingBalance + Number(amount))}</strong>

@@ -1,4 +1,5 @@
 import { saveFile } from './nativeDevice';
+import { isProfilePhoto } from './profilePhoto';
 import { getDueMessage, getDueStage, getDueTitle, listOpenDues } from './dueReminders';
 import { showSystemNotification } from './systemNotifications';
 import {
@@ -269,6 +270,7 @@ function ensureBudgetInState(
 export function upsertInitialProfileLocal(payload: {
   fullName: string;
   avatarId: string;
+  avatarPhoto?: string;
   monthlySalary: number;
   payday: number;
   savingsGoal: number;
@@ -287,6 +289,7 @@ export function upsertInitialProfileLocal(payload: {
     fullName: payload.fullName.trim().slice(0, 120),
     email: '',
     avatarId: payload.avatarId.slice(0, 40),
+    avatarPhoto: isProfilePhoto(payload.avatarPhoto) ? payload.avatarPhoto : '',
     monthlySalary: roundMoney(payload.monthlySalary),
     payday: Math.min(31, Math.max(1, Math.round(payload.payday))),
     currency: 'DZD',
@@ -316,6 +319,7 @@ export function updateProfileFieldsLocal(
       UserProfile,
       | 'fullName'
       | 'avatarId'
+      | 'avatarPhoto'
       | 'monthlySalary'
       | 'payday'
       | 'savingsGoal'
@@ -333,6 +337,9 @@ export function updateProfileFieldsLocal(
     ...state.profile,
     ...(fields.fullName !== undefined ? { fullName: fields.fullName.trim().slice(0, 120) } : {}),
     ...(fields.avatarId !== undefined ? { avatarId: fields.avatarId.slice(0, 40) } : {}),
+    ...(fields.avatarPhoto !== undefined
+      ? { avatarPhoto: isProfilePhoto(fields.avatarPhoto) ? fields.avatarPhoto : '' }
+      : {}),
     ...(fields.monthlySalary !== undefined ? { monthlySalary: roundMoney(fields.monthlySalary) } : {}),
     ...(fields.payday !== undefined ? { payday: Math.min(31, Math.max(1, Math.round(fields.payday))) } : {}),
     ...(fields.savingsGoal !== undefined ? { savingsGoal: roundMoney(fields.savingsGoal) } : {}),

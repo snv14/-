@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { Bell, Check, Lock, ShieldCheck, Store, Wallet } from 'lucide-react';
-import { AVATAR_OPTIONS } from '../lib/constants';
-import { UserAvatar } from './UserAvatar';
+import { Bell, Lock, ShieldCheck, Store, Wallet } from 'lucide-react';
+import { AvatarPicker } from './AvatarPicker';
 import { sha256Hex } from '../lib/calculations';
 import { seedDefaultStoresLocal, upsertInitialProfileLocal } from '../lib/localDb';
 import { useApp } from '../contexts/AppContext';
@@ -14,6 +13,7 @@ export const OnboardingSetup: React.FC = () => {
   const [payday, setPayday] = useState('5');
   const [savingsGoal, setSavingsGoal] = useState('0');
   const [avatarId, setAvatarId] = useState('av1');
+  const [avatarPhoto, setAvatarPhoto] = useState('');
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [browserNotifications, setBrowserNotifications] = useState(false);
   const [pin, setPin] = useState('');
@@ -64,6 +64,7 @@ export const OnboardingSetup: React.FC = () => {
       upsertInitialProfileLocal({
         fullName: fullName.trim(),
         avatarId,
+        avatarPhoto,
         monthlySalary: salaryNum,
         payday: paydayNum,
         savingsGoal: savingsNum >= 0 ? savingsNum : 0,
@@ -112,34 +113,17 @@ export const OnboardingSetup: React.FC = () => {
           {/* Avatar Picker */}
           <div>
             <label className="block font-display font-bold text-sm text-slate-800 dark:text-slate-100 mb-3">
-              اختر صورتك الشخصية (Avatar)
+              اختر صورتك الشخصية
             </label>
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
-              {AVATAR_OPTIONS.map((av) => {
-                const selected = avatarId === av.id;
-                return (
-                  <button
-                    key={av.id}
-                    type="button"
-                    onClick={() => setAvatarId(av.id)}
-                    className={`relative aspect-square rounded-2xl transition cursor-pointer ${
-                      selected
-                        ? 'ring-2 ring-[#0D2B54] dark:ring-emerald-500 ring-offset-2 dark:ring-offset-[#0F1E33] scale-105 shadow-md'
-                        : 'opacity-75 hover:opacity-100'
-                    }`}
-                    aria-label={av.label}
-                    title={av.label}
-                  >
-                    <UserAvatar option={av} name={fullName} size="fill" />
-                    {selected && (
-                      <span className="absolute -bottom-1 -left-1 w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow">
-                        <Check className="w-3 h-3" />
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+            <AvatarPicker
+              avatarId={avatarId}
+              photo={avatarPhoto}
+              name={fullName}
+              onChange={(next) => {
+                setAvatarId(next.avatarId);
+                setAvatarPhoto(next.photo);
+              }}
+            />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

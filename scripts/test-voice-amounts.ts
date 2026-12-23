@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { parseLocalAmount, parseLocalTransactionVoice } from '../src/lib/localVoiceParser';
+import { parseLocalAmount } from '../src/lib/localVoiceParser';
+import { parseVoiceCommand } from '../src/lib/voice/voiceCommand';
 import { parseDarija } from '../src/lib/voice/parseDarija';
 
 const cases: Array<[string, number]> = [
@@ -58,8 +59,13 @@ let passed = 0;
 for (const [input, expected] of cases) {
   const actual = parseLocalAmount(input);
   assert.equal(actual, expected, `parseLocalAmount("${input}") expected ${expected} got ${actual}`);
-  const tx = parseLocalTransactionVoice(input, ['بقالة النور'], '2026-12-23');
-  assert.equal(tx.amount, expected, `parseLocalTransactionVoice("${input}") expected ${expected} got ${tx.amount}`);
+  const tx = parseVoiceCommand(input, {
+    stores: [{ key: 'store:1', name: 'بقالة النور' }],
+    payables: [],
+    todayKey: '2026-12-23',
+    fallback: 'store_debt',
+  });
+  assert.equal(tx.amount, expected, `parseVoiceCommand("${input}") expected ${expected} got ${tx.amount}`);
   const darija = parseDarija(input, { storeNames: ['بقالة النور'], today: '2026-12-23' });
   assert.equal(darija.amount, expected, `parseDarija("${input}") expected ${expected} got ${darija.amount}`);
   passed++;

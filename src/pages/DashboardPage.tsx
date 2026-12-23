@@ -58,6 +58,7 @@ export const DashboardPage: React.FC = () => {
     summary,
     navigate,
     openTxModal,
+    openVoice,
     voiceEnabled,
     t,
     dir,
@@ -148,7 +149,12 @@ export const DashboardPage: React.FC = () => {
           aria-label={t.pages.profile}
         >
           <span className="rounded-full ring-2 ring-[#0E8490]/40 shrink-0 transition-transform group-hover:scale-105 overflow-hidden">
-            <UserAvatar avatarId={profile?.avatarId} name={profile?.fullName} size="md" />
+            <UserAvatar
+              avatarId={profile?.avatarId}
+              photo={profile?.avatarPhoto}
+              name={profile?.fullName}
+              size="md"
+            />
           </span>
           <span className="text-start min-w-0">
             <span className="block text-[12px] font-light text-[#3C717D] dark:text-[#98CAD2] leading-tight">
@@ -402,7 +408,7 @@ export const DashboardPage: React.FC = () => {
         {voiceEnabled && (
           <button
             type="button"
-            onClick={() => openTxModal({ defaultType: 'debt', openVoice: true })}
+            onClick={() => openVoice()}
             className="rounded-lg bg-[#F3ECFF] hover:bg-[#E7DCFC] dark:bg-[#21153A] dark:hover:bg-[#2C1C4D] border border-[#D4C2FC] dark:border-[#492E7E] p-2 flex items-center justify-center gap-1.5 transition cursor-pointer"
           >
             <Mic className="w-4 h-4 text-[#7C3AED] dark:text-purple-400 shrink-0" />

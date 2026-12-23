@@ -50,55 +50,17 @@ export const CATEGORY_MAP: Record<StoreCategory, CategoryMeta> = STORE_CATEGORIE
 export interface AvatarOption {
   id: string;
   label: string;
-  initials: string;
-  bg: string;
-  imageUrl?: string;
-  iconName?: 'wallet' | 'briefcase' | 'shield' | 'home';
+  imageUrl: string;
 }
 
+// The ids are stored in user profiles: keep them stable.
 export const AVATAR_OPTIONS: AvatarOption[] = [
-  {
-    id: 'av1',
-    label: 'صورة احترافية (رجل)',
-    initials: 'م',
-    bg: 'from-[#0D2B54] to-[#123D73]',
-    imageUrl: '/src/assets/images/avatar_portrait_man_1797686269139.jpg',
-  },
-  {
-    id: 'av2',
-    label: 'صورة احترافية (امرأة)',
-    initials: 'س',
-    bg: 'from-[#0D2B54] to-[#1E3A5F]',
-    imageUrl: '/src/assets/images/avatar_portrait_woman_1797686269193.jpg',
-  },
-  {
-    id: 'av3',
-    label: 'محفظة تنفيذية',
-    initials: 'م',
-    bg: 'from-[#0A2547] to-[#059669]',
-    iconName: 'wallet',
-  },
-  {
-    id: 'av4',
-    label: 'حقيبة أعمال',
-    initials: 'أ',
-    bg: 'from-[#123D73] to-[#0284C7]',
-    iconName: 'briefcase',
-  },
-  {
-    id: 'av5',
-    label: 'أمان مالي',
-    initials: 'ح',
-    bg: 'from-[#065F46] to-[#047857]',
-    iconName: 'shield',
-  },
-  {
-    id: 'av6',
-    label: 'ميزانية العائلة',
-    initials: 'ب',
-    bg: 'from-[#1E293B] to-[#0D2B54]',
-    iconName: 'home',
-  },
+  { id: 'av1', label: 'شاب', imageUrl: '/src/assets/images/avatar_man.jpg' },
+  { id: 'av2', label: 'شابة بالحجاب', imageUrl: '/src/assets/images/avatar_hijab.jpg' },
+  { id: 'av3', label: 'رجل كبير', imageUrl: '/src/assets/images/avatar_elder.jpg' },
+  { id: 'av4', label: 'شابة', imageUrl: '/src/assets/images/avatar_woman.jpg' },
+  { id: 'av5', label: 'موظف', imageUrl: '/src/assets/images/avatar_office.jpg' },
+  { id: 'av6', label: 'سيدة كبيرة', imageUrl: '/src/assets/images/avatar_grandma.jpg' },
 ];
 
 export const ARABIC_MONTHS = [

@@ -10,6 +10,7 @@ import { WelcomeAuthScreen } from './components/WelcomeAuthScreen';
 import { OnboardingSetup } from './components/OnboardingSetup';
 import { PinLockScreen } from './components/PinLockScreen';
 import { AppShell } from './components/AppShell';
+import { VoiceCommandModal } from './components/VoiceCommandModal';
 import { TransactionModal } from './components/TransactionModal';
 import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { ToastContainer } from './components/ToastContainer';
@@ -92,6 +93,7 @@ const AppRouter: React.FC = () => {
       {renderPage()}
       <TransactionModal />
       <GlobalSearchModal />
+      <VoiceCommandModal />
     </AppShell>
   );
 };

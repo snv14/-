@@ -69,6 +69,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     unreadCount,
     activeMonthKey,
     openTxModal,
+    openVoice,
     voiceEnabled,
     lockPin,
     showToast,
@@ -270,6 +271,25 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           })}
         </nav>
 
+        {/* Voice entry, one tap away in every section */}
+        {voiceEnabled && (
+          <div className="p-1.5 sm:p-2 border-t border-[#CDEBEF] dark:border-[#1B4250] shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setQuickOpen(false);
+                openVoice();
+              }}
+              aria-label={t.smartVoice}
+              title={t.smartVoice}
+              className="w-full py-2 rounded-2xl flex flex-col items-center justify-center gap-0.5 bg-[#7C3AED] hover:bg-[#6D28D9] text-white shadow-md cursor-pointer"
+            >
+              <Mic className="icon-nav shrink-0" />
+              <span className="font-display font-bold text-[9.5px] sm:text-[10.5px] leading-tight">{t.voice}</span>
+            </button>
+          </div>
+        )}
+
         {/* Bottom Quick Options trigger */}
         <div ref={quickRef} className="relative p-1.5 sm:p-2 border-t border-[#CDEBEF] dark:border-[#1B4250] shrink-0">
           <button
@@ -444,7 +464,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               {voiceEnabled && (
                 <button
                   type="button"
-                  onClick={() => openTxModal({ defaultType: 'debt', openVoice: true })}
+                  onClick={() => openVoice()}
                   className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F1E8FF] dark:bg-purple-950/60 text-[#6D28D9] dark:text-purple-200 border border-[#D8C5FF] dark:border-purple-800/50 text-xs font-bold whitespace-nowrap cursor-pointer"
                   title={t.smartVoice}
                 >

@@ -11,7 +11,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
-import { AVATAR_OPTIONS } from '../lib/constants';
+import { AvatarPicker } from '../components/AvatarPicker';
 import { UserAvatar } from '../components/UserAvatar';
 import { updateProfileFieldsLocal } from '../lib/localDb';
 import { formatDZD } from '../lib/calculations';
@@ -22,9 +22,20 @@ export const ProfilePage: React.FC = () => {
   const [monthlySalary, setMonthlySalary] = useState(String(profile?.monthlySalary ?? 0));
   const [payday, setPayday] = useState(String(profile?.payday ?? 5));
   const [avatarId, setAvatarId] = useState(profile?.avatarId ?? 'av1');
+  const [avatarPhoto, setAvatarPhoto] = useState(profile?.avatarPhoto ?? '');
   const [saving, setSaving] = useState(false);
 
-  const selectedAvatar = AVATAR_OPTIONS.find((a) => a.id === avatarId) ?? AVATAR_OPTIONS[0];
+  // The picture is saved at once; the form below has its own button.
+  const handleAvatar = (next: { avatarId: string; photo: string }) => {
+    try {
+      updateProfileFieldsLocal({ avatarId: next.avatarId, avatarPhoto: next.photo });
+      setAvatarId(next.avatarId);
+      setAvatarPhoto(next.photo);
+      showToast('تم تغيير صورتك.', 'success');
+    } catch {
+      showToast('تعذّر حفظ الصورة.', 'error');
+    }
+  };
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,7 +45,6 @@ export const ProfilePage: React.FC = () => {
         fullName,
         monthlySalary: Number(monthlySalary || 0),
         payday: Number(payday || 5),
-        avatarId,
       });
       showToast('تم تحديث ملفك الشخصي بنجاح.', 'success');
     } catch {
@@ -49,7 +59,8 @@ export const ProfilePage: React.FC = () => {
       {/* Avatar Header */}
       <div className="bg-white dark:bg-[#0F1E33] rounded-lg p-2.5 sm:p-3 border border-slate-200/80 dark:border-slate-800 text-center">
         <UserAvatar
-          option={selectedAvatar}
+          avatarId={avatarId}
+          photo={avatarPhoto}
           name={profile?.fullName}
           size="xl"
           className="mx-auto shadow-lg ring-4 ring-slate-100 dark:ring-slate-800"
@@ -58,29 +69,11 @@ export const ProfilePage: React.FC = () => {
           {profile?.fullName || 'مستخدم ميزانيتي'}
         </h2>
         <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-          {selectedAvatar.label} · حساب محلي محفوظ على هذا الجهاز
+          حساب محلي محفوظ على هذا الجهاز
         </p>
 
-        <div className="grid grid-cols-6 gap-2 max-w-md mx-auto mt-3">
-          {AVATAR_OPTIONS.map((av) => {
-            const active = avatarId === av.id;
-            return (
-              <button
-                key={av.id}
-                type="button"
-                onClick={() => setAvatarId(av.id)}
-                title={av.label}
-                aria-label={av.label}
-                className={`aspect-square rounded-lg cursor-pointer transition-all overflow-hidden ${
-                  active
-                    ? 'ring-2 ring-[#0D2B54] dark:ring-emerald-500 ring-offset-2 dark:ring-offset-[#0F1E33] scale-105 shadow-md'
-                    : 'opacity-75 hover:opacity-100'
-                }`}
-              >
-                <UserAvatar option={av} name={profile?.fullName} size="fill" />
-              </button>
-            );
-          })}
+        <div className="max-w-md mx-auto mt-3">
+          <AvatarPicker avatarId={avatarId} photo={avatarPhoto} name={profile?.fullName} onChange={handleAvatar} />
         </div>
       </div>
 

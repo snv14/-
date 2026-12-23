@@ -47,7 +47,6 @@ export interface TransactionModalOptions {
   defaultType?: TransactionType;
   defaultStoreId?: string;
   defaultDebtId?: string;
-  openVoice?: boolean;
 }
 
 export type AutoLockMinutes = 0 | 5 | 15 | 30;
@@ -100,6 +99,10 @@ interface AppContextValue {
   txModal: TransactionModalOptions;
   openTxModal: (opts?: Omit<TransactionModalOptions, 'open'>) => void;
   closeTxModal: () => void;
+  /** Full-screen voice entry, available from every section. */
+  voiceOpen: boolean;
+  openVoice: () => void;
+  closeVoice: () => void;
   toasts: ToastItem[];
   showToast: (message: string, type?: ToastItem['type']) => void;
   dismissToast: (id: string) => void;
@@ -122,6 +125,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [selectedStoreId, setSelectedStoreId] = useState<string | null>(null);
   const [isPinLocked, setIsPinLocked] = useState<boolean>(() => Boolean(loadLocalDb().profile?.securityPinHash));
   const [txModal, setTxModal] = useState<TransactionModalOptions>({ open: false });
+  const [voiceOpen, setVoiceOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
 
@@ -426,6 +430,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setTxModal({ open: false });
   }, []);
 
+  const openVoice = useCallback(() => {
+    setTxModal({ open: false });
+    setVoiceOpen(true);
+  }, []);
+  const closeVoice = useCallback(() => setVoiceOpen(false), []);
+
   const activeBudget = useMemo(
     () => dbState.budgets.find((x) => x.monthKey === activeMonthKey) ?? null,
     [dbState.budgets, activeMonthKey]
@@ -578,6 +588,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     txModal,
     openTxModal,
     closeTxModal,
+    voiceOpen,
+    openVoice,
+    closeVoice,
     toasts,
     showToast,
     dismissToast,

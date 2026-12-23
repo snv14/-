@@ -53,6 +53,8 @@ export interface UserProfile {
   fullName: string;
   email: string;
   avatarId: string;
+  /** Own picture as a small JPEG data URL; empty when a ready-made avatar is used. */
+  avatarPhoto?: string;
   monthlySalary: number;
   payday: number;
   currency: 'DZD';
