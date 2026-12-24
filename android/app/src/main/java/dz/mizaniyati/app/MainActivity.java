@@ -11,6 +11,8 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
 
+    private UpdateChecker updateChecker;
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(NativeDevicePlugin.class);
@@ -30,5 +32,19 @@ public class MainActivity extends BridgeActivity {
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return WindowInsetsCompat.CONSUMED;
         });
+
+        // Check once per activity launch. UpdateChecker performs the request off
+        // the main thread and silently ignores network/API failures.
+        updateChecker = new UpdateChecker(this);
+        updateChecker.checkForUpdates();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (updateChecker != null) {
+            updateChecker.destroy();
+            updateChecker = null;
+        }
+        super.onDestroy();
     }
 }
