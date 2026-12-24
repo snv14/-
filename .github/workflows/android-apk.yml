@@ -80,14 +80,27 @@ jobs:
           arch: x86_64
           script: ./scripts/android-smoke.sh mizaniyati.apk
 
-      - name: Publish download link
+      - name: Publish versioned release
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION_CODE: ${{ github.run_number }}
         run: |
           sha256sum mizaniyati.apk
-          if ! gh release view android-latest >/dev/null 2>&1; then
-            gh release create android-latest --target "$GITHUB_SHA" \
-              --title "ميزانيتي — تطبيق أندرويد" \
-              --notes "حمّل ملف mizaniyati.apk وافتحه على هاتف أندرويد 7 أو أحدث. صدّر نسخة احتياطية من بياناتك قبل كل تحديث."
+          release_tag="v${VERSION_CODE}"
+          release_notes="الإصدار $release_tag (versionCode $VERSION_CODE). حمّل ملف mizaniyati.apk وافتحه على هاتف أندرويد 7 أو أحدث. صدّر نسخة احتياطية من بياناتك قبل كل تحديث."
+          if ! gh release view "$release_tag" >/dev/null 2>&1; then
+            gh release create "$release_tag" --target "$GITHUB_SHA" --latest \
+              --title "ميزانيتي — $release_tag" \
+              --notes "$release_notes"
+          else
+            # Also handles a re-run of the same GitHub Actions run.
+            gh release edit "$release_tag" --latest --notes "$release_notes"
           fi
-          gh release upload android-latest mizaniyati.apk --clobber
+          gh release upload "$release_tag" mizaniyati.apk --clobber
+
+          # Keep the legacy direct link working for existing bookmarks, but do
+          # not let this rolling release become /releases/latest again.
+          if gh release view android-latest >/dev/null 2>&1; then
+            gh release edit android-latest --latest=false
+            gh release upload android-latest mizaniyati.apk --clobber
+          fi

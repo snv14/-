@@ -102,9 +102,11 @@ npm run dev
 
 ## تطبيق أندرويد (APK)
 
-رابط التحميل المباشر: [mizaniyati.apk](https://github.com/snv14/-/releases/download/android-latest/mizaniyati.apk)
+رابط التحميل المباشر: [mizaniyati.apk](https://github.com/snv14/-/releases/latest/download/mizaniyati.apk)
 
 يُبنى تلقائياً عبر GitHub Actions (`.github/workflows/android-apk.yml`) عند كل دفع إلى `main`.
+ينشر كل بناء كوسم `v<versionCode>` (مثلاً `v42`)، ويُستخدم هذا الوسم لمقارنة `versionCode`
+المثبت وتحقق التطبيق التلقائي من التحديثات. يمكن أيضاً استخدام وسم دلالي مثل `v3.1.1` لمقارنة `versionName`.
 لتثبيت التحديثات فوق النسخة السابقة دون حذفها، أضف مفتاح توقيع دائماً في أسرار المستودع:
 `ANDROID_KEYSTORE_BASE64` و`ANDROID_KEYSTORE_PASSWORD` و`ANDROID_KEY_ALIAS`.
 
